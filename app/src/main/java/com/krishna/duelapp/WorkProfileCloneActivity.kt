@@ -74,13 +74,13 @@ class WorkProfileCloneActivity : Activity() {
         var session: PackageInstaller.Session? = null
         try {
             val installer = packageManager.packageInstaller
-            val sessionId = installer.createSession(params); session = installer.openSession(sessionId)
+            val sessionId = installer.createSession(params); val installSession = installer.openSession(sessionId); session = installSession
             ZipInputStream(bundle.inputStream().buffered()).use { zip ->
                 var entry = zip.nextEntry; var count = 0
                 while (entry != null) {
                     val name = entry.name
                     if (name.endsWith(".apk") && !name.contains("/") && !name.contains("\\")) {
-                        session.openWrite(name, 0, -1).use { output -> zip.copyTo(output); session.fsync(output) }
+                        installSession.openWrite(name, 0, -1).use { output -> zip.copyTo(output); installSession.fsync(output) }
                         count++
                     }
                     zip.closeEntry(); entry = zip.nextEntry
@@ -90,7 +90,7 @@ class WorkProfileCloneActivity : Activity() {
             val callback = Intent(this, InstallStatusReceiver::class.java).setAction(InstallStatusReceiver.ACTION_INSTALL_STATUS)
             val pending = android.app.PendingIntent.getBroadcast(this, sessionId, callback,
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_MUTABLE)
-            session.commit(pending.intentSender)
+            installSession.commit(pending.intentSender)
             Toast.makeText(this, "Android installation confirmation will appear. Approve it to finish cloning.", Toast.LENGTH_LONG).show()
             finish()
         } catch (e: Exception) { finishWithMessage("Installation could not start: " + (e.message ?: "Unknown error")) }
