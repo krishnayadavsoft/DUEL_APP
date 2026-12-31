@@ -15,7 +15,7 @@ class AdminReceiver : DeviceAdminReceiver() {
             val filter = IntentFilter(Intent.ACTION_SEND).apply {
                 addCategory(Intent.CATEGORY_DEFAULT); addDataType("application/zip")
             }
-            policy.addCrossProfileIntentFilter(admin, filter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
+            policy.addCrossProfileIntentFilter(admin, filter, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED)
         } catch (_: SecurityException) { }
     }
 }
