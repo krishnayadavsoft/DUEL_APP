@@ -2,19 +2,18 @@ package com.krishna.duelapp
 
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Process
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.*
 
 class MainActivity : Activity() {
-    private lateinit var policy: DevicePolicyManager
     private lateinit var list: LinearLayout
     private lateinit var status: TextView
     private lateinit var search: EditText
@@ -26,26 +25,40 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        policy = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         render()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::status.isInitialized) updateStatus()
+    }
+
+    private fun hasWorkProfile(): Boolean {
+        return try {
+            val cross = getSystemService(Context.CROSS_PROFILE_APPS_SERVICE) as android.content.pm.CrossProfileApps
+            cross.targetUserProfiles.any { it != Process.myUserHandle() }
+        } catch (_: Exception) { false }
     }
 
     private fun render() {
         val root = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(20,28,20,16); setBackgroundColor(bg) }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
-        content.addView(TextView(this).apply { text="KRISHNA APPS"; textSize=26f; setTextColor(fg); typeface=Typeface.DEFAULT_BOLD })
-        content.addView(TextView(this).apply { text="App Twin • Work Profile Manager"; textSize=14f; setTextColor(muted); setPadding(0,4,0,18) })
+        content.addView(TextView(this).apply { text="DUEL APP"; textSize=27f; setTextColor(fg); typeface=Typeface.DEFAULT_BOLD })
+        content.addView(TextView(this).apply { text="Work Profile App Cloner"; textSize=14f; setTextColor(muted); setPadding(0,4,0,18) })
         status = TextView(this).apply { textSize=14f; setTextColor(fg); setPadding(14,14,14,14); setBackgroundColor(panel) }
         content.addView(status, matchWrap())
         updateStatus()
-        addButton(content,"Set up Work Profile","Create Android's separate managed profile") { provisionProfile() }
-        addButton(content,"Pause / Resume Work Apps","Open Android work profile controls") { openSettings("android.settings.SYNC_SETTINGS") }
-        addButton(content,"Manage Notifications","Open notification settings") {
+        addButton(content,"Set up Work Profile","Android creates a separate app space") { provisionProfile() }
+        addButton(content,"Pause / Resume Work Profile","Open Settings; use the Work Profile switch in Quick Settings") {
+            toast("Quick Settings खोलें और Work Profile switch का उपयोग करें")
+            try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) { }
+        }
+        addButton(content,"Manage DUEL APP Notifications","Open this app's notification settings") {
             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
         }
         addButton(content,if(dark) "Switch to Light Mode" else "Switch to Dark Mode","Change appearance") { dark=!dark; render() }
-        content.addView(TextView(this).apply { text="Apps on this device"; textSize=19f; typeface=Typeface.DEFAULT_BOLD; setTextColor(fg); setPadding(0,22,0,10) })
+        content.addView(TextView(this).apply { text="Installed apps"; textSize=19f; typeface=Typeface.DEFAULT_BOLD; setTextColor(fg); setPadding(0,22,0,10) })
         search=EditText(this).apply { hint="Search installed apps"; setSingleLine(true); setTextColor(fg); setHintTextColor(muted); setPadding(14,8,14,8); setBackgroundColor(panel) }
         content.addView(search,matchWrap())
         list=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
@@ -58,18 +71,20 @@ class MainActivity : Activity() {
     }
 
     private fun updateStatus() {
-        status.text = if(policy.isProfileOwnerApp(packageName))
-            "Work Profile: Active\nClones install separately. Original apps remain unchanged."
-        else "Work Profile: Not configured\nSet up Work Profile first to install separate app copies."
+        status.text = if (hasWorkProfile())
+            "Work Profile: detected\nSelect Clone, then choose the DUEL APP entry with the briefcase badge in Android's share sheet. The clone is installed separately."
+        else
+            "Work Profile: not detected\nSet up the Work Profile first. Android must finish creating it before cloning can work."
     }
 
     private fun provisionProfile() {
-        if(policy.isProfileOwnerApp(packageName)) { toast("Work Profile is already active"); return }
-        if(!policy.isProvisioningAllowed(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE)) {
-            toast("Profile provisioning is not available on this device right now."); return
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        if (hasWorkProfile()) { toast("Work Profile already detected"); return }
+        if (!dpm.isProvisioningAllowed(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE)) {
+            toast("Android says Work Profile setup is unavailable on this device right now."); return
         }
         try {
-            val admin=ComponentName(this,AdminReceiver::class.java)
+            val admin=android.content.ComponentName(this,AdminReceiver::class.java)
             val intent=Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE).apply {
                 putExtra(DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME,admin)
             }
@@ -82,17 +97,25 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode,resultCode,data)
         if(requestCode==410) {
             updateStatus()
-            toast(if(resultCode==RESULT_OK) "Work Profile setup completed. Now tap Clone." else "Work Profile setup was not completed")
+            toast(if(hasWorkProfile()) "Work Profile created. Try Clone on an app." else "Work Profile setup was not completed.")
         }
     }
 
-    private fun cloneApp(targetPackage:String,appName:String) {
-        if(!policy.isProfileOwnerApp(packageName)) { toast("First set up the Work Profile above."); return }
+    private fun requestClone(targetPackage:String,appName:String) {
+        if (!hasWorkProfile()) {
+            toast("पहले Work Profile setup करें")
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, targetPackage)
+            putExtra(Intent.EXTRA_SUBJECT, appName)
+        }
         try {
-            val installed=policy.installExistingPackage(ComponentName(this,AdminReceiver::class.java),targetPackage)
-            if(installed) toast("$appName added to Work Profile. Its separate briefcase-badge icon should appear in the phone app drawer.")
-            else toast("Android could not install this app in Work Profile. It may not be available for managed profiles.")
-        } catch(e:Exception) { toast("Clone failed: "+(e.message ?: "Android restricted this app")) }
+            startActivity(Intent.createChooser(send, "Choose DUEL APP in the Work Profile (briefcase badge)"))
+        } catch (e:Exception) {
+            toast("Android could not open the Work Profile share target: "+(e.message ?: "Unknown error"))
+        }
     }
 
     private fun showApps(query:String) {
@@ -112,7 +135,7 @@ class MainActivity : Activity() {
             val name=info.loadLabel(packageManager).toString()
             val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(12,10,12,10); setBackgroundColor(panel) }
             row.addView(TextView(this).apply { text=name; textSize=16f; setTextColor(fg) },LinearLayout.LayoutParams(0,-2,1f))
-            row.addView(Button(this).apply { text="Clone"; isAllCaps=false; setOnClickListener { cloneApp(pkg,name) } })
+            row.addView(Button(this).apply { text="Clone"; isAllCaps=false; setOnClickListener { requestClone(pkg,name) } })
             val params=LinearLayout.LayoutParams(-1,-2); params.setMargins(0,0,0,7); list.addView(row,params)
         }
     }
@@ -122,9 +145,6 @@ class MainActivity : Activity() {
             text="$label\n$detail"; isAllCaps=false; gravity=Gravity.CENTER_VERTICAL
             setTextColor(fg); setBackgroundColor(panel); setOnClickListener { action() }
         },LinearLayout.LayoutParams(-1,-2).apply { setMargins(0,8,0,0) })
-    }
-    private fun openSettings(action:String) {
-        try { startActivity(Intent(action)) } catch(_:Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
     }
     private fun toast(message:String)=Toast.makeText(this,message,Toast.LENGTH_LONG).show()
     private fun matchWrap()=LinearLayout.LayoutParams(-1,-2)
