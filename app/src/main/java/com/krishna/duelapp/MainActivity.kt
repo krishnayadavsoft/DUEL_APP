@@ -29,10 +29,11 @@ class MainActivity : Activity() {
     private val muted get() = if (dark) Color.LTGRAY else Color.DKGRAY
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); render() }
     override fun onResume() { super.onResume(); if (::status.isInitialized) updateStatus() }
-    private fun hasWorkProfile(): Boolean = try {
-        val cross = getSystemService(Context.CROSS_PROFILE_APPS_SERVICE) as android.content.pm.CrossProfileApps
-        cross.targetUserProfiles.any { it != Process.myUserHandle() }
-    } catch (_: Exception) { false }
+    // CrossProfileApps.targetUserProfiles requires a platform-restricted permission
+    // on many Android builds. Remember successful provisioning instead of relying on it.
+    private fun hasWorkProfile(): Boolean =
+        getSharedPreferences("duel_app_state", Context.MODE_PRIVATE)
+            .getBoolean("work_profile_created", false)
 
     private fun render() {
         val root = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(20,28,20,16); setBackgroundColor(bg) }
@@ -76,7 +77,13 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated by Android")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
-        if(requestCode==410) { updateStatus(); toast(if(hasWorkProfile()) "Work Profile created. Try Clone on an app." else "Work Profile setup was not completed.") }
+        if (requestCode == 410) {
+            val created = resultCode == Activity.RESULT_OK
+            getSharedPreferences("duel_app_state", Context.MODE_PRIVATE)
+                .edit().putBoolean("work_profile_created", created).apply()
+            updateStatus()
+            toast(if (created) "Work Profile created. Try Clone on an app." else "Work Profile setup was not completed.")
+        }
     }
     private fun requestClone(targetPackage:String,appName:String) {
         if (!hasWorkProfile()) { toast("पहले Work Profile setup करें"); return }
