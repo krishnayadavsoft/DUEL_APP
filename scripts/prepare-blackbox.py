@@ -66,11 +66,10 @@ def activity_thread(s):
 edit("Bcore/src/main/java/com/tegufy/blackbox/app/BActivityThread.java", activity_thread)
 
 def hide_unsafe_preferences(s):
-    # Remove the complete unsafe preference elements. The upstream preference
-    # library does not define app:visible, so hiding them via that attribute
-    # causes Android resource linking to fail.
+    # These are self-closing preference elements in the pinned upstream file.
+    # Remove them entirely; the preference library has no app:visible attribute.
     for key in ("root_hide", "disable_flag_secure"):
-        pattern = rf'<SwitchPreferenceCompat\\b(?:(?!>).)*?app:key="{key}"(?:(?!>).)*?(?:/>|>.*?</SwitchPreferenceCompat>)'
+        pattern = rf'<SwitchPreferenceCompat\\b(?=[^>]*app:key="{key}")[^>]*/>'
         s, count = re.subn(pattern, "", s, count=1, flags=re.DOTALL)
         if count != 1:
             raise SystemExit(f"Could not remove unsafe preference: {key}")
