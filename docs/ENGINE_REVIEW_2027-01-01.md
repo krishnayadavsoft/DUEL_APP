@@ -27,3 +27,16 @@ This alternative must not be silently substituted for the selected Virtual Space
 ## Release gate
 
 Do not publish a KRISHNA Dual Space APK as a working app cloner until licensing, source notices, permission hardening, reproducible CI build, and real-device Android 13 tests all pass.
+
+
+## Additional candidate review — BlackBox (2027-01-01)
+
+BlackBox was reviewed as a possible alternative to VirtuAndroid.
+
+- The upstream README describes APK-path installation, per-user IDs, launch APIs, and multiple app instances.
+- The upstream project explicitly says its supported range is Android 5–12, stability has not been extensively tested, and the project is for learning/communication.
+- A fork claims Android 14 support but also documents known lifecycle, ContentProvider, and broadcast failures. That is not sufficient evidence for a stable Android 13 release.
+- The README lists VirtualApp among its credits. The provenance and licensing of all imported/derived VirtualApp code and submodules must be checked file-by-file; the top-level Apache-2.0 notice alone is not enough to assume every component is Apache-2.0.
+
+### Decision
+BlackBox is a candidate for a controlled proof-of-concept only, not approved for production integration. Do not add its binaries or code to the app until provenance, component licenses, API-33 compatibility, and security behavior are audited. The current host shell remains honest and non-functional as a cloner until then.
