@@ -113,3 +113,17 @@ The isolated workflow is only a reproducible compile experiment. A successful up
 ### Decision
 
 The compile blocker is fixed and the isolated upstream project now builds successfully. Integration remains blocked: build success does not demonstrate runtime compatibility, safe permission scope, process isolation, account data isolation, or stability on Samsung Galaxy A03 / Android 13. Keep the backend disabled and keep the engine artifact separate. Next engineering gate is a source/dependency and merged-manifest audit, followed by a minimal test harness and physical-device validation; no working-cloner claim is allowed before those pass.
+
+
+## Deeper library-manifest and exported-component audit — 2027-01-01
+
+A follow-up source inspection found additional blockers that are more serious than the app-manifest declarations alone:
+
+- The engine library manifest contains a very large legacy permission list, including contacts, calendar, SMS, call logs, phone state, microphone, camera, location, account management, usage stats, overlay, external storage, package install/delete, app-data clearing, protected system permissions, and many vendor-specific Samsung / Google permissions. Most are not appropriate for a general-purpose app-cloning container and many are unavailable to ordinary third-party apps. The manifest must be reduced and each retained permission justified; simply compiling the project does not make these permissions usable.
+- The upstream app manifest exports `io.virtualapp.dev.CmdReceiver` without an explicit permission. Its source accepts commands such as clone, launch, update, uninstall, clear, kill and GMS install through broadcast extras. This is a high-priority exported attack surface: a third-party app may be able to send commands to the receiver. It must be removed from a production build or made non-exported / strictly permission-gated, with input validation and tests.
+- The library manifest also exports several stub / chooser components and declares privileged permissions that a normal app cannot obtain. The complete merged manifest must be generated and reviewed, not inferred from one source manifest.
+- The library depends on native hooking / hidden API components (`exposed-core`, `epic`, `free_reflection`, `exposed-xposedapi`, `hiddenapibypass`). Each dependency's exact licence, source provenance, Android 13 behavior and native ABI compatibility must be checked before bundling.
+
+### Updated decision
+
+ISEKHON/VirtualApp is **not safe to integrate as-is**. The successful isolated build is retained only as a research artifact. Before any integration experiment, create a KRISHNA-owned hardened fork/patch set that removes the exported command receiver and unnecessary permissions, validates every exported component, records all third-party licences, and builds a merged-manifest report. If the engine cannot operate after those reductions, reject it rather than requesting broad permissions from the user.
