@@ -34,6 +34,11 @@ No engine is approved for production integration yet.
 A top-level license or README compatibility claim is not sufficient proof of redistribution rights, security, or device compatibility. See [the engine review](docs/ENGINE_REVIEW_2027-01-01.md).
 
 ## Build verification
+
+- **Host app build:** the Android workflow builds the actual KRISHNA Dual Space host app from this branch. A successful CI build confirms APK assembly only, not virtual cloning or physical-device compatibility.
+- **Engine evaluation build #9:** the separate BlackBox evaluation workflow completed successfully and uploaded a 9.1 MB experimental APK. This is a standalone upstream-engine evaluation package with the application ID `com.krishna.dualspace.engine`; it is **not** the host app, is not integrated behind `VirtualSpaceBackend`, and is not approved for daily use or release. BlackBox's documented Android support and source provenance remain unresolved for the Android 13 target.
+- The engine evaluation build success does not change the feature status below. Do not claim APK import, multi-account isolation, clone launcher, pause/resume, or virtual uninstall as working.
+
 GitHub Actions run [#75](https://github.com/krishnayadavsoft/DUEL_APP/actions/runs/53102755832) passed on commit `be327e742eaa3251be6fe74f8aaec109af44b2fd` and uploaded `KRISHNA-Dual-Space-debug-apk`. This confirms Gradle compilation/package assembly only; it does not prove runtime cloning or Galaxy A03 behavior.
 
 ## Release gate
