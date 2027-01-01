@@ -130,6 +130,13 @@ class MainActivity : Activity() {
         importsContainer.removeAllViews()
         val manager = ApkImportManager(this)
         val items = manager.list()
+        val storedBytes = items.sumOf { it.sizeBytes }
+        importsContainer.addView(TextView(this).apply {
+            text = "${items.size}/20 files • ${formatSize(storedBytes)} / 500 MB used"
+            textSize = 12f
+            setTextColor(Color.rgb(177, 190, 210))
+            setPadding(0, 4, 0, 12)
+        })
         if (items.isEmpty()) {
             importsContainer.addView(TextView(this).apply {
                 text = "No APK imported yet."
