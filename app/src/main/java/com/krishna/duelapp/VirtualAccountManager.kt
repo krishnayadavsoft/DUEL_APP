@@ -157,6 +157,6 @@ class VirtualAccountManager(context: Context) {
         const val KEY_SELECTED = "selected_id"
         const val MAX_ACCOUNTS = 5
         const val MAX_NAME_LENGTH = 24
-        val ID_PATTERN = Regex("[0-9a-fA-F-]{36}")
+        val ID_PATTERN = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     }
 }
