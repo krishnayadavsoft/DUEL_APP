@@ -40,3 +40,17 @@ BlackBox was reviewed as a possible alternative to VirtuAndroid.
 
 ### Decision
 BlackBox is a candidate for a controlled proof-of-concept only, not approved for production integration. Do not add its binaries or code to the app until provenance, component licenses, API-33 compatibility, and security behavior are audited. The current host shell remains honest and non-functional as a cloner until then.
+
+
+## Additional candidate review — New-Blackbox fork (2027-01-01)
+
+The FCMIKI/New-Blackbox fork was inspected as a possible Android 13 engine source.
+
+- Its README claims Android 5–14 and documents APK-path install, launch, and user-ID APIs.
+- The same README explicitly says stability has not been extensively tested and labels the project for learning/communication.
+- It lists VirtualApp as a credited dependency. The fork's top-level MIT license does not, by itself, establish that every inherited VirtualApp-derived source file and submodule can be redistributed under MIT. Component-level provenance and permission are still required.
+- The project build uses an older target SDK (28) and an older Gradle/AGP baseline than this app. Integration would require a separate build/toolchain and Android 13 compatibility spike.
+- Its public build file contains embedded signing configuration values. Do not copy that configuration or any signing material; use only project-owned signing credentials stored in GitHub Actions secrets.
+
+### Decision
+Do not import this fork into the production branch yet. It is a proof-of-concept candidate only until code provenance/licensing is cleared, signing material is removed, the engine is isolated behind the backend interface, and Android 13 hardware tests pass. No engine has yet passed all gates.
