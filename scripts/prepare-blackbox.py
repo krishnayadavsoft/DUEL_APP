@@ -66,19 +66,16 @@ def activity_thread(s):
 edit("Bcore/src/main/java/com/tegufy/blackbox/app/BActivityThread.java", activity_thread)
 
 def hide_unsafe_preferences(s):
-    # Insert attributes before the XML tag terminator (not after a self-closing slash).
+    # Remove the complete unsafe preference elements. The upstream preference
+    # library does not define app:visible, so hiding them via that attribute
+    # causes Android resource linking to fail.
     for key in ("root_hide", "disable_flag_secure"):
-        pattern = rf'(<SwitchPreferenceCompat\b(?:(?!>).)*?app:key="{key}"(?:(?!>).)*?)(\s*/?>)'
-        s, count = re.subn(
-            pattern,
-            r'\1 app:visible="false" app:enabled="false"\2',
-            s,
-            count=1,
-            flags=re.DOTALL,
-        )
+        pattern = rf'<SwitchPreferenceCompat\\b(?:(?!>).)*?app:key="{key}"(?:(?!>).)*?(?:/>|>.*?</SwitchPreferenceCompat>)'
+        s, count = re.subn(pattern, "", s, count=1, flags=re.DOTALL)
         if count != 1:
-            raise SystemExit(f"Could not disable preference: {key}")
+            raise SystemExit(f"Could not remove unsafe preference: {key}")
     return s
+
 edit("app/src/main/res/xml/setting.xml", hide_unsafe_preferences)
 
 # Per-profile device spoof and Xposed controls are removed from the UI.
