@@ -30,12 +30,12 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK and native toolchains
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platforms and NDK versions
+      - name: Install Android platforms and native toolchains
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "ndk;29.0.13846066"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "ndk;29.0.13846066"
 
       - name: Remove identity spoofing and anti-detection code
         run: python3 scripts/prepare-blackbox.py blackbox-source
