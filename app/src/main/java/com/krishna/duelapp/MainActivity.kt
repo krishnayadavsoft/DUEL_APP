@@ -170,7 +170,7 @@ class MainActivity : Activity() {
             if (profile.id != selected) actions.addView(Button(this@MainActivity).apply {
                 text = "Select"
                 setOnClickListener {
-                    if (accountManager.select(profile.id)) renderAccounts()
+                    if (accountManager.select(profile.id)) { renderAccounts(); renderImports() }
                 }
             })
             actions.addView(Button(this@MainActivity).apply {
@@ -240,7 +240,7 @@ class MainActivity : Activity() {
         if (requestCode != REQUEST_APK || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         try {
-            ApkImportManager(this).import(uri)
+            ApkImportManager(this, accountManager.selectedId()).import(uri)
             Toast.makeText(this, "APK copied to private storage", Toast.LENGTH_LONG).show()
             renderImports()
         } catch (error: Exception) {
@@ -250,11 +250,11 @@ class MainActivity : Activity() {
 
     private fun renderImports() {
         importsContainer.removeAllViews()
-        val manager = ApkImportManager(this)
+        val manager = ApkImportManager(this, accountManager.selectedId())
         val items = manager.list()
         val storedBytes = items.sumOf { it.sizeBytes }
         importsContainer.addView(TextView(this).apply {
-            text = "${items.size}/20 files • ${formatSize(storedBytes)} / 500 MB used"
+            text = "${items.size}/20 files in selected profile • ${formatSize(storedBytes)} / 500 MB used"
             textSize = 12f
             setTextColor(Color.rgb(177, 190, 210))
             setPadding(0, 4, 0, 12)
