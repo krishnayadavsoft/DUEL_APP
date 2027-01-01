@@ -54,3 +54,25 @@ The FCMIKI/New-Blackbox fork was inspected as a possible Android 13 engine sourc
 
 ### Decision
 Do not import this fork into the production branch yet. It is a proof-of-concept candidate only until code provenance/licensing is cleared, signing material is removed, the engine is isolated behind the backend interface, and Android 13 hardware tests pass. No engine has yet passed all gates.
+
+
+## Additional candidate review — ISEKHON/VirtualApp (2027-01-01)
+
+Repository: https://github.com/ISEKHON/VirtualApp
+
+- The README advertises Android 5–14 and lists Android 14 patches, including framework transaction handling, UID and package parsing fixes.
+- The README explicitly labels the project highly unstable, under active development, and not recommended for production use.
+- The top-level repository declares Apache-2.0 and credits VirtualApp, Xposed components, native hooks and JNI helpers. A repository-level license does not automatically establish the license/provenance of every inherited or vendored file and submodule; a component-level audit is still required.
+- Its documented test device is a Xiaomi Redmi with Snapdragon 695 on Android 14. This does not validate Samsung Galaxy A03 on Android 13.
+- The README's list of tested apps includes examples marked only as installed, not necessarily fully functional.
+
+### Decision
+Do not integrate this fork into the release branch yet. It is a possible isolated proof-of-concept candidate, not a stability-cleared engine. Before adoption: pin a commit, audit all source and submodule licenses, inspect native hooks and permission behavior, build in a separate spike, and run the harmless test-app matrix on the target Android 13 device. Keep the backend disabled until those gates pass.
+
+## Current repository verification — build run #75
+
+- Commit: `be327e742eaa3251be6fe74f8aaec109af44b2fd`.
+- GitHub Actions push and pull-request builds both passed.
+- Debug APK artifact uploaded successfully (about 2.12 MB).
+- This is a compile/package verification only; no emulator or physical-device test result is available from CI.
+- The profile manager is host-side profile metadata/storage only. It does not yet create virtual Android users, guest package records, guest processes, or per-app isolated databases.
