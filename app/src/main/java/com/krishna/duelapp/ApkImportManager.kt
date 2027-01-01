@@ -32,7 +32,14 @@ class ApkImportManager(context: Context, accountId: String) {
         "staged_apk_index_$accountKey", Context.MODE_PRIVATE
     )
 
+    @Synchronized
     fun import(uri: Uri): ImportedApk {
+        // Enforce profile quotas before opening/copying the source, not after consuming disk.
+        val current = list()
+        require(current.size < MAX_IMPORTS) { "You can store up to 20 APK files per profile" }
+        val usedBytes = current.sumOf { it.sizeBytes }
+        val remainingBytes = (MAX_TOTAL_BYTES - usedBytes).coerceAtLeast(0L)
+        require(remainingBytes > 0L) { "Profile APK storage limit is 500 MB" }
         val id = UUID.randomUUID().toString()
         val destination = File(directory, "$id.apk")
         try {
@@ -48,6 +55,7 @@ class ApkImportManager(context: Context, accountId: String) {
                         if (count < 0) break
                         total += count
                         require(total <= MAX_APK_BYTES) { "APK is larger than the 200 MB import limit" }
+                        require(total <= remainingBytes) { "Not enough profile storage remains (500 MB maximum)" }
                         digest.update(buffer, 0, count)
                         output.write(buffer, 0, count)
                     }
@@ -62,17 +70,13 @@ class ApkImportManager(context: Context, accountId: String) {
             val label = appInfo?.loadLabel(appContext.packageManager)?.toString()
                 ?.takeIf { it.isNotBlank() } ?: packageInfo.packageName
             val item = ImportedApk(id, label, packageInfo.packageName, destination.name, destination.length())
-            val current = list().toMutableList()
-            require(current.size < MAX_IMPORTS) { "You can store up to 20 APK files per profile" }
-            require(current.sumOf { it.sizeBytes } + item.sizeBytes <= MAX_TOTAL_BYTES) {
-                "Profile APK storage limit is 500 MB"
-            }
+            val updated = current.toMutableList()
             val completeItem = item.copy(
                 sha256 = digest.digest().joinToString("") { "%02x".format(it) },
                 importedAt = System.currentTimeMillis()
             )
-            current.add(completeItem)
-            save(current)
+            updated.add(completeItem)
+            save(updated)
             return completeItem
         } catch (error: Exception) {
             destination.delete()
@@ -80,6 +84,7 @@ class ApkImportManager(context: Context, accountId: String) {
         }
     }
 
+    @Synchronized
     fun list(): List<ImportedApk> {
         val raw = preferences.getString("items", "[]") ?: "[]"
         val array = try { JSONArray(raw) } catch (_: Exception) { return emptyList() }
@@ -103,6 +108,7 @@ class ApkImportManager(context: Context, accountId: String) {
         }
     }
 
+    @Synchronized
     fun remove(id: String): Boolean {
         if (!id.matches(ID_PATTERN)) return false
         val current = list()
