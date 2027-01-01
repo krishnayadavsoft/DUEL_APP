@@ -1,0 +1,29 @@
+# Engine review — 2027-01-01
+
+## Decision: do not ship VirtuAndroid in this release yet
+
+VirtuAndroid is the closest match to the requested in-process Virtual Space design. The reviewed upstream revision is pinned at `06ca38b925d3d038cdfabee25cce7196ca03e00d`.
+
+Before integration, the following blockers must be resolved:
+
+1. **License:** VirtuAndroid identifies itself as GPL-3.0, but explicitly says its VirtualApp base is owned by Jining Luohe Network Technology Co., LTD. and that commercial use is forbidden. The upstream VirtualApp repository separately says a business license must be purchased for use. This is not safe to treat as a clean, unrestricted dependency.
+2. **Build/toolchain:** upstream currently requires Gradle 9.5.0, Android Gradle Plugin 9.3.1, Java 21, compile SDK 37, NDK 29.0.14206865, CMake 3.31.6, and recursive submodules. This is materially different from the current host-shell build.
+3. **Security review:** the virtual-core manifest declares a very broad set of permissions (including contacts, location, SMS/call, account, media, and system-level permissions). Its build config currently sets `enableStrongIOSandbox=false`. These defaults need a permission-by-permission review and hardening before distributing an app to a personal phone.
+4. **Device validation:** upstream's Android 5–17 claim is not proof of successful operation on this specific Samsung Galaxy A03 / Android 13. A real device test is mandatory for install, launch, persistent data separation, multi-instance, crash recovery, and battery/memory behavior.
+
+## Candidate alternative (requires changing the architecture)
+
+TwinnDroid is a more maintainable user-facing starting point for the *multi-account outcome*, but it is **not** a virtual container. It creates separately signed/renamed APK copies that Android installs as real apps; its optional sandbox uses Android Work Profile. Its repository is GPLv3 with additional attribution / rebranding terms. It supports Android 8+ and documents limitations for anti-tamper and Play Integrity apps.
+
+This alternative must not be silently substituted for the selected Virtual Space architecture. It requires an explicit product decision.
+
+## Current repository milestone
+
+- The new KRISHNA Dual Space host shell builds in GitHub Actions.
+- The backend interface is intentionally non-functional until an engine is legally and technically cleared.
+- No app-cloning feature is marked working.
+- Keep `main` and `backup/pre-virtual-rebuild-20270101` intact until a tested release candidate exists.
+
+## Release gate
+
+Do not publish a KRISHNA Dual Space APK as a working app cloner until licensing, source notices, permission hardening, reproducible CI build, and real-device Android 13 tests all pass.
