@@ -66,15 +66,13 @@ def activity_thread(s):
 edit("Bcore/src/main/java/com/tegufy/blackbox/app/BActivityThread.java", activity_thread)
 
 def hide_unsafe_preferences(s):
-    # These are self-closing preference elements in the pinned upstream file.
-    # Remove them entirely; the preference library has no app:visible attribute.
+    # Match the opening tag on its own line and remove the complete self-closing element.
     for key in ("root_hide", "disable_flag_secure"):
-        pattern = rf'<SwitchPreferenceCompat\\b(?=[^>]*app:key="{key}")[^>]*/>'
+        pattern = rf'<SwitchPreferenceCompat\b(?=[^>]*app:key="{key}")[^>]*/\s*>'
         s, count = re.subn(pattern, "", s, count=1, flags=re.DOTALL)
         if count != 1:
             raise SystemExit(f"Could not remove unsafe preference: {key}")
     return s
-
 edit("app/src/main/res/xml/setting.xml", hide_unsafe_preferences)
 
 # Per-profile device spoof and Xposed controls are removed from the UI.
