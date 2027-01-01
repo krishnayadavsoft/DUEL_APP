@@ -46,6 +46,19 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleDebug
 
+      - name: Locate built engine APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*.apk' | grep -i debug | head -n 1 || true)"
+          if [ -z "$APK_PATH" ]; then
+            echo "No debug APK found. Available APK outputs:"
+            find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*.apk' -print || true
+            exit 1
+          fi
+          echo "ENGINE_APK=$APK_PATH" >> "$GITHUB_ENV"
+          echo "Using engine APK: $APK_PATH"
+
       - name: Boot Android 13 emulator and smoke test
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -64,7 +77,9 @@ jobs:
           disable-animations: true
           script: |
             set -euxo pipefail
-            adb install -r engine-source/app/build/outputs/apk/debug/app-debug.apk
+            test -n "$ENGINE_APK"
+            test -f "$ENGINE_APK"
+            adb install -r "$ENGINE_APK"
             adb shell pm path io.va.exposed64
             adb shell monkey -p io.va.exposed64 1
             sleep 20
@@ -83,6 +98,6 @@ jobs:
           name: virtualapp-api33-smoke-diagnostics
           path: |
             engine-smoke-logcat.txt
-            engine-source/app/build/outputs/apk/debug/*.apk
+            engine-source/app/build/outputs/apk/**/*.apk
           if-no-files-found: warn
           retention-days: 14
