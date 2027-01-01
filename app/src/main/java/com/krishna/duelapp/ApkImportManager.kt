@@ -18,19 +18,25 @@ data class ImportedApk(
     val importedAt: Long = 0L
 )
 
-/**
- * Private APK staging only. It does not install apps into a virtual container.
- * Each copy is bounded in size and indexed in app-private preferences.
- */
-class ApkImportManager(private val context: Context) {
-    private val directory = File(context.filesDir, "staged_apks").apply { mkdirs() }
-    private val preferences = context.getSharedPreferences("staged_apk_index", Context.MODE_PRIVATE)
+/** APK file staging scoped to one host profile; this does not run APKs virtually. */
+class ApkImportManager(context: Context, accountId: String) {
+    private val appContext = context.applicationContext
+    private val accountKey = accountId.also {
+        require(it.matches(ID_PATTERN)) { "Invalid account profile" }
+    }
+    private val accountRoot = File(appContext.filesDir, "virtual_accounts/$accountKey")
+    private val directory = File(accountRoot, "staged_apks").apply {
+        check(mkdirs() || isDirectory) { "Could not create profile APK storage" }
+    }
+    private val preferences = appContext.getSharedPreferences(
+        "staged_apk_index_$accountKey", Context.MODE_PRIVATE
+    )
 
     fun import(uri: Uri): ImportedApk {
         val id = UUID.randomUUID().toString()
         val destination = File(directory, "$id.apk")
         try {
-            val input = context.contentResolver.openInputStream(uri)
+            val input = appContext.contentResolver.openInputStream(uri)
                 ?: throw IllegalStateException("Selected file could not be opened")
             val digest = MessageDigest.getInstance("SHA-256")
             input.use { source ->
@@ -48,19 +54,18 @@ class ApkImportManager(private val context: Context) {
                 }
             }
             require(destination.length() > 0L) { "Selected APK is empty" }
-
-            val packageInfo = context.packageManager.getPackageArchiveInfo(destination.absolutePath, 0)
+            val packageInfo = appContext.packageManager.getPackageArchiveInfo(destination.absolutePath, 0)
                 ?: throw IllegalArgumentException("Selected file is not a valid Android APK")
             val appInfo = packageInfo.applicationInfo
             appInfo?.sourceDir = destination.absolutePath
             appInfo?.publicSourceDir = destination.absolutePath
-            val label = appInfo?.loadLabel(context.packageManager)?.toString()
+            val label = appInfo?.loadLabel(appContext.packageManager)?.toString()
                 ?.takeIf { it.isNotBlank() } ?: packageInfo.packageName
             val item = ImportedApk(id, label, packageInfo.packageName, destination.name, destination.length())
             val current = list().toMutableList()
-            require(current.size < MAX_IMPORTS) { "You can store up to 20 APK files" }
+            require(current.size < MAX_IMPORTS) { "You can store up to 20 APK files per profile" }
             require(current.sumOf { it.sizeBytes } + item.sizeBytes <= MAX_TOTAL_BYTES) {
-                "Total APK storage limit is 500 MB"
+                "Profile APK storage limit is 500 MB"
             }
             val completeItem = item.copy(
                 sha256 = digest.digest().joinToString("") { "%02x".format(it) },
@@ -77,17 +82,13 @@ class ApkImportManager(private val context: Context) {
 
     fun list(): List<ImportedApk> {
         val raw = preferences.getString("items", "[]") ?: "[]"
-        val array = try {
-            JSONArray(raw)
-        } catch (_: Exception) {
-            return emptyList()
-        }
+        val array = try { JSONArray(raw) } catch (_: Exception) { return emptyList() }
         val base = directory.canonicalFile
         return (0 until array.length()).mapNotNull { index ->
             val obj = array.optJSONObject(index) ?: return@mapNotNull null
             val id = obj.optString("id")
             val fileName = obj.optString("fileName")
-            if (!id.matches(ID_PATTERN) || fileName != id + ".apk") return@mapNotNull null
+            if (!id.matches(ID_PATTERN) || fileName != "$id.apk") return@mapNotNull null
             val file = File(directory, fileName)
             if (file.canonicalFile.parentFile != base || !file.isFile) return@mapNotNull null
             ImportedApk(
@@ -103,11 +104,13 @@ class ApkImportManager(private val context: Context) {
     }
 
     fun remove(id: String): Boolean {
+        if (!id.matches(ID_PATTERN)) return false
         val current = list()
         val item = current.firstOrNull { it.id == id } ?: return false
         val remaining = current.filterNot { it.id == id }
         save(remaining)
-        File(directory, item.fileName).delete()
+        val file = File(directory, item.fileName)
+        check(!file.exists() || file.delete()) { "APK index updated, but file cleanup failed" }
         return true
     }
 
