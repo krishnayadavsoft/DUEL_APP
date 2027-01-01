@@ -33,13 +33,26 @@ No engine is approved for production integration yet.
 
 A top-level license or README compatibility claim is not sufficient proof of redistribution rights, security, or device compatibility. See [the engine review](docs/ENGINE_REVIEW_2027-01-01.md).
 
-## Build verification
+## Current feature status
 
-- **Host app build:** the Android workflow builds the actual KRISHNA Dual Space host app from this branch. A successful CI build confirms APK assembly only, not virtual cloning or physical-device compatibility.
-- **Engine evaluation build #9:** the separate BlackBox evaluation workflow completed successfully and uploaded a 9.1 MB experimental APK. This is a standalone upstream-engine evaluation package with the application ID `com.krishna.dualspace.engine`; it is **not** the host app, is not integrated behind `VirtualSpaceBackend`, and is not approved for daily use or release. BlackBox's documented Android support and source provenance remain unresolved for the Android 13 target.
-- The engine evaluation build success does not change the feature status below. Do not claim APK import, multi-account isolation, clone launcher, pause/resume, or virtual uninstall as working.
+| Feature | Status | Notes |
+|---|---|---|
+| APK import | Host-side staging only | APK is copied into private storage; not installed in a virtual guest. |
+| Multiple profiles | Host-side folders only | Does not create isolated Android users or guest app data. |
+| Virtual APK install / launch | Not implemented | Backend intentionally remains disabled. |
+| Separate cloned-app data | Not implemented / unverified | No guest process or per-instance data isolation exists yet. |
+| Clone launcher | Not implemented | Requires a working guest runtime. |
+| Pause / resume | Not implemented | Requires a working guest runtime. |
+| Virtual uninstall | Not implemented | Only staged APK file removal is available. |
+| Android 13 compatibility | Not proven | CI emulator smoke test is being added; Galaxy A03 hardware validation is still required. |
 
-GitHub Actions run [#75](https://github.com/krishnayadavsoft/DUEL_APP/actions/runs/53102755832) passed on commit `be327e742eaa3251be6fe74f8aaec109af44b2fd` and uploaded `KRISHNA-Dual-Space-debug-apk`. This confirms Gradle compilation/package assembly only; it does not prove runtime cloning or Galaxy A03 behavior.
+## Build and engine evaluation
+
+- The host Android workflow compiles the KRISHNA Dual Space shell and uploads a debug APK. A successful build proves packaging only.
+- The pinned ISEKHON/VirtualApp source has built successfully in a separate evaluation workflow. Its APK is not integrated into KRISHNA Dual Space.
+- A new GitHub Actions workflow, `.github/workflows/virtualapp-android13-smoke.yml`, builds the pinned engine and attempts installation / startup on an Android API 33 emulator. This is an engine-startup smoke test only; it does not prove that third-party APKs can be cloned or that guest data is isolated.
+- The engine source currently has an excessive legacy permission surface and an exported command receiver capable of invoking clone / uninstall / clear operations. It is not safe to ship as-is. See [the engine review](docs/ENGINE_REVIEW_2027-01-01.md).
+- Keep the production backend disabled until the exported receiver is removed or securely gated, permissions and dependencies are audited, and a real guest-app test matrix passes.
 
 ## Release gate
 Do not advertise or publish this debug APK as a working app cloner until:
