@@ -32,3 +32,15 @@ Do not copy this engine into the DUEL_APP branch, add a dependency, or expose an
 ## Current product truth
 
 The current DUEL_APP rebuild supports host-side account-profile metadata and private profile folders plus APK staging/validation. It does **not** currently provide in-process APK installation, execution, isolated guest data, pause/resume, or a virtual clone launcher.
+
+## Deeper source and permission review
+
+Further inspection of the upstream source found additional reasons not to integrate it as-is:
+
+- The main VirtualEngine imports and initializes IdentitySpoofingEngine and AntiDetectionEngine as part of its startup sequence. The README and source describe root/emulator/virtual-environment detection bypass. These modules are explicitly excluded from the product scope.
+- The native hook source includes `/proc/self` spoofing, filters hook-library entries from `/proc/self/maps`, and spoofs system properties. This is not merely filesystem redirection; it changes process-observable identity/runtime signals.
+- The app manifest requests a broad permission set, including MANAGE_EXTERNAL_STORAGE, QUERY_ALL_PACKAGES, REQUEST_INSTALL_PACKAGES, SYSTEM_ALERT_WINDOW, foreground-service permissions, boot reception, and network access. Each permission would need a specific necessity review and removal where unnecessary.
+- The native hook module pins NDK 27.1.12297006 and CMake; this adds native toolchain and ABI validation requirements on top of the 16-module Gradle migration.
+- The engine source itself acknowledges that native GOT patching can SIGSEGV on some devices. That warning is material for the stability-first target.
+
+These findings strengthen the decision to keep the current DUEL_APP backend disabled and not import the upstream code wholesale.
