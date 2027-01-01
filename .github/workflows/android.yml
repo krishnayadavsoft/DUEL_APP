@@ -2,6 +2,8 @@ name: Android APK Build
 on:
   push:
     branches: [ "main", "rebuild/virtual-space-stability" ]
+  pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
 permissions:
   contents: read
