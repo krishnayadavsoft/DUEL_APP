@@ -20,11 +20,13 @@ This is a full rebuild of the earlier DUEL_APP. The legacy Work Profile implemen
 - Dark/light theme, app lock, and clear per-feature compatibility status.
 
 ## Engine decision
-The leading candidate is VirtuAndroid, a maintained VirtualXposed/VirtualApp-derived project. Its upstream README documents Android 5–17 support and requires Git submodules, CMake 3.31.6, and NDK 29.0.14206865. It is GPL-3.0 and warns that the underlying VirtualApp code prohibits commercial use. This project is being evaluated only for a free, non-commercial personal build unless the upstream rights holders provide different written permission.
+VirtuAndroid is the closest technical candidate, but it is **not approved for integration or distribution yet**. Its upstream README identifies GPL-3.0 and says the underlying VirtualApp code prohibits commercial use. The reviewed source also has a broad virtual-core permission manifest and sets `enableStrongIOSandbox=false` by default. Its current build requires Gradle 9.5.0, AGP 9.3.1, Java 21, compile SDK 37, NDK 29.0.14206865, CMake 3.31.6, and recursive submodules. License, permissions, hardening, and Android 13 device tests must be resolved first.
 
 Candidate repository: https://github.com/virtuandroid/VirtuAndroid
 
-A smaller MIT-labelled VirtualSpace repository was also inspected, but its current implementation contains placeholder methods and does not yet provide a reliable end-to-end arbitrary APK install/launch path. It is not being used as the runtime.
+A separate outcome-focused candidate, TwinnDroid, creates renamed APK copies installed by Android and optionally uses Work Profile; it is **not** a virtual container and has GPLv3 plus additional attribution/rebranding terms. It is not being substituted without an explicit architecture decision.
+
+See [the engine review](docs/ENGINE_REVIEW_2027-01-01.md) for the full decision.
 
 ## Honest status
 The current branch contains the new host shell, a backend interface, and this rebuild plan. GitHub Actions successfully built and uploaded a debug APK for the host shell. A real virtualisation engine has **not** yet been integrated. Clone install/launch/data separation are not working features at this milestone.
