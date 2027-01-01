@@ -3,41 +3,45 @@
 A free, stability-first Android multi-account / virtual-space project.
 
 ## Project direction
-This is a full rebuild of the earlier DUEL_APP. The legacy Work Profile implementation is removed from the rebuild branch. The old `main` branch remains preserved until the new app passes build and device validation.
-
-## Target device
-- First validation target: Samsung Galaxy A03, Android 13.
-- Minimum SDK: Android 12 (31), subject to the engine's tested compatibility.
-- New application ID: `com.krishna.dualspace` so the rebuild installs separately from old DUEL_APP builds.
+- Architecture: in-process Virtual Space; not Android Work Profile.
+- Priority: stability on Android 13, first target Samsung Galaxy A03.
+- Application ID: `com.krishna.dualspace`; min SDK 31, target SDK 35.
+- Work is isolated on `rebuild/virtual-space-stability`. The original `main` branch and pre-rebuild backup are preserved.
 
 ## Planned capabilities
-- Import installed apps or APKs into isolated virtual instances.
-- Multiple instances of a supported app.
-- Per-instance app data and storage separation.
-- Clone launcher with search.
-- Launch, pause/resume, and remove virtual instances.
-- Notification forwarding where supported by the virtualization engine.
-- Dark/light theme, app lock, and clear per-feature compatibility status.
+- Import APKs into isolated virtual instances.
+- Multiple instances of supported apps with separate data.
+- Clone launcher, search, launch, pause/resume and remove.
+- Notification forwarding where technically supported.
+- Dark mode and truthful compatibility status.
 
-## Engine decision
-VirtuAndroid is the closest technical candidate, but it is **not approved for integration or distribution yet**. Its upstream README identifies GPL-3.0 and says the underlying VirtualApp code prohibits commercial use. The reviewed source also has a broad virtual-core permission manifest and sets `enableStrongIOSandbox=false` by default. Its current build requires Gradle 9.5.0, AGP 9.3.1, Java 21, compile SDK 37, NDK 29.0.14206865, CMake 3.31.6, and recursive submodules. License, permissions, hardening, and Android 13 device tests must be resolved first.
+## Current implemented host features
+- APK picker, metadata validation, private APK staging, persistent APK list and staged-file removal.
+- Per-import cap 200 MB; up to 20 staged APKs / 500 MB total.
+- Up to five named host-side account profiles: create, select, rename and delete.
+- Each profile has a separate app-private directory; selected profile persists.
+- Profile metadata is validated and deletion has rollback protection.
 
-Candidate repository: https://github.com/virtuandroid/VirtuAndroid
+**Important:** these are host-side file/profile management features only. Staged APKs are not installed or executed in virtual accounts. The profile folders are not Android user accounts and do not isolate third-party app processes or data.
 
-A separate outcome-focused candidate, TwinnDroid, creates renamed APK copies installed by Android and optionally uses Work Profile; it is **not** a virtual container and has GPLv3 plus additional attribution/rebranding terms. It is not being substituted without an explicit architecture decision.
+## Virtualization engine decision
+No engine is approved for production integration yet.
 
-See [the engine review](docs/ENGINE_REVIEW_2027-01-01.md) for the full decision.
+- [VirtuAndroid](https://github.com/virtuandroid/VirtuAndroid) is based on VirtualApp and declares GPL-3.0, while its README says the underlying VirtualApp is owned by Jining Luohe Network Technology Co., LTD. and commercial use is forbidden. Its native/toolchain requirements and broad permissions also need review.
+- [ISEKHON/VirtualApp](https://github.com/ISEKHON/VirtualApp) advertises Android 14 fixes and an Apache-2.0 top-level license, but its own README explicitly warns that it is highly unstable and not recommended for production. It credits VirtualApp and other components; all inherited source and dependency provenance still need component-level review. Its Android 14 test device is not the target Samsung Galaxy A03 / Android 13.
+- [VirtualApp2022](https://github.com/bbajie/VirtualApp2022) claims Android 13 support but describes a professional source-code purchase / commercial cooperation model. It is not a cleared free redistribution dependency.
 
-## Honest status
-The current branch contains the new host shell, a backend interface, private APK staging, a saved APK list, and removal of staged APK files. The APK importer validates package metadata, caps imports at 200 MB, and stores files in app-private storage. GitHub Actions run #47 successfully built and uploaded a debug APK for the earlier APK-staging milestone. A real virtualisation engine has **not** yet been integrated. Clone install/launch/data separation, multi-account instances, virtual pause/resume, clone launcher entries, and virtual uninstall are not working features at this milestone.
+A top-level license or README compatibility claim is not sufficient proof of redistribution rights, security, or device compatibility. See [the engine review](docs/ENGINE_REVIEW_2027-01-01.md).
 
-## Build and test gates
-1. Pin the selected engine and all submodules to reviewed commit SHAs.
-2. Verify GPL and upstream VirtualApp licensing notices.
-3. Build debug APK using the required JDK/NDK/CMake versions.
-4. Test a harmless sample APK on Android 13 hardware.
-5. Verify persistent isolated data, process restart, and host-app crash recovery.
-6. Add app-specific compatibility reporting before adding notification forwarding and multi-instance UI.
-7. Publish APK only after CI and real-device tests pass.
+## Build verification
+GitHub Actions run [#75](https://github.com/krishnayadavsoft/DUEL_APP/actions/runs/53102755832) passed on commit `be327e742eaa3251be6fe74f8aaec109af44b2fd` and uploaded `KRISHNA-Dual-Space-debug-apk`. This confirms Gradle compilation/package assembly only; it does not prove runtime cloning or Galaxy A03 behavior.
 
-Do not use this app to bypass another app's security, anti-cheat, payment, DRM, or account restrictions. Some apps will not work in a virtual container.
+## Release gate
+Do not advertise or publish this debug APK as a working app cloner until:
+1. Engine source provenance and redistribution rights are cleared.
+2. Permission model, native code and sandbox defaults are audited and hardened.
+3. Engine is integrated behind `VirtualSpaceBackend`.
+4. A harmless test APK passes isolated install, launch, persistent data separation, multiple instances, pause/resume, removal and crash recovery.
+5. The above is tested on a physical Android 13 Galaxy A03.
+
+Do not use this app to bypass another app's security, anti-cheat, payment, DRM, or account restrictions. Some apps will not be compatible with virtualization.
