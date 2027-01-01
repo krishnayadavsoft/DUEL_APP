@@ -5,6 +5,7 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 
 data class ImportedApk(
@@ -12,7 +13,9 @@ data class ImportedApk(
     val label: String,
     val packageName: String,
     val fileName: String,
-    val sizeBytes: Long
+    val sizeBytes: Long,
+    val sha256: String,
+    val importedAt: Long
 )
 
 /**
@@ -29,6 +32,7 @@ class ApkImportManager(private val context: Context) {
         try {
             val input = context.contentResolver.openInputStream(uri)
                 ?: throw IllegalStateException("Selected file could not be opened")
+            val digest = MessageDigest.getInstance("SHA-256")
             input.use { source ->
                 destination.outputStream().use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -38,10 +42,12 @@ class ApkImportManager(private val context: Context) {
                         if (count < 0) break
                         total += count
                         require(total <= MAX_APK_BYTES) { "APK is larger than the 200 MB import limit" }
+                        digest.update(buffer, 0, count)
                         output.write(buffer, 0, count)
                     }
                 }
             }
+            require(destination.length() > 0L) { "Selected APK is empty" }
 
             val packageInfo = context.packageManager.getPackageArchiveInfo(destination.absolutePath, 0)
                 ?: throw IllegalArgumentException("Selected file is not a valid Android APK")
@@ -52,7 +58,15 @@ class ApkImportManager(private val context: Context) {
                 ?.takeIf { it.isNotBlank() } ?: packageInfo.packageName
             val item = ImportedApk(id, label, packageInfo.packageName, destination.name, destination.length())
             val current = list().toMutableList()
-            current.add(item)
+            require(current.size < MAX_IMPORTS) { "You can store up to 20 APK files" }
+            require(current.sumOf { it.sizeBytes } + item.sizeBytes <= MAX_TOTAL_BYTES) {
+                "Total APK storage limit is 500 MB"
+            }
+            val completeItem = item.copy(
+                sha256 = digest.digest().joinToString("") { "%02x".format(it) },
+                importedAt = System.currentTimeMillis()
+            )
+            current.add(completeItem)
             save(current)
             return item
         } catch (error: Exception) {
@@ -63,18 +77,27 @@ class ApkImportManager(private val context: Context) {
 
     fun list(): List<ImportedApk> {
         val raw = preferences.getString("items", "[]") ?: "[]"
-        val array = JSONArray(raw)
+        val array = try {
+            JSONArray(raw)
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        val base = directory.canonicalFile
         return (0 until array.length()).mapNotNull { index ->
             val obj = array.optJSONObject(index) ?: return@mapNotNull null
+            val id = obj.optString("id")
             val fileName = obj.optString("fileName")
+            if (!id.matches(ID_PATTERN) || fileName != "$" + "id.apk") return@mapNotNull null
             val file = File(directory, fileName)
-            if (!file.isFile || file.parentFile != directory) return@mapNotNull null
+            if (file.canonicalFile.parentFile != base || !file.isFile) return@mapNotNull null
             ImportedApk(
-                id = obj.optString("id"),
-                label = obj.optString("label"),
+                id = id,
+                label = obj.optString("label", obj.optString("packageName")),
                 packageName = obj.optString("packageName"),
                 fileName = fileName,
-                sizeBytes = file.length()
+                sizeBytes = file.length(),
+                sha256 = obj.optString("sha256"),
+                importedAt = obj.optLong("importedAt", 0L)
             )
         }
     }
@@ -96,6 +119,8 @@ class ApkImportManager(private val context: Context) {
                 put("label", item.label)
                 put("packageName", item.packageName)
                 put("fileName", item.fileName)
+                put("sha256", item.sha256)
+                put("importedAt", item.importedAt)
             })
         }
         check(preferences.edit().putString("items", array.toString()).commit()) {
@@ -105,5 +130,8 @@ class ApkImportManager(private val context: Context) {
 
     private companion object {
         const val MAX_APK_BYTES = 200L * 1024L * 1024L
+        const val MAX_TOTAL_BYTES = 500L * 1024L * 1024L
+        const val MAX_IMPORTS = 20
+        val ID_PATTERN = Regex("[0-9a-fA-F-]{36}")
     }
 }
