@@ -6,11 +6,11 @@ android {
     namespace = "com.krishna.duelapp"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.krishna.duelapp"
+        applicationId = "com.krishna.duelapp.v2"
         minSdk = 31
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
