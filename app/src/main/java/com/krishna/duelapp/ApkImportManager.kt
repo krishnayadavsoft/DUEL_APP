@@ -114,9 +114,11 @@ class ApkImportManager(context: Context, accountId: String) {
         val current = list()
         val item = current.firstOrNull { it.id == id } ?: return false
         val remaining = current.filterNot { it.id == id }
-        save(remaining)
         val file = File(directory, item.fileName)
-        check(!file.exists() || file.delete()) { "APK index updated, but file cleanup failed" }
+        // Delete first: if storage cleanup fails, keep the index entry so the UI
+        // can retry instead of silently orphaning an untracked APK.
+        check(!file.exists() || file.delete()) { "Could not delete imported APK; it remains listed for retry" }
+        save(remaining)
         return true
     }
 
@@ -141,6 +143,6 @@ class ApkImportManager(context: Context, accountId: String) {
         const val MAX_APK_BYTES = 200L * 1024L * 1024L
         const val MAX_TOTAL_BYTES = 500L * 1024L * 1024L
         const val MAX_IMPORTS = 20
-        val ID_PATTERN = Regex("[0-9a-fA-F-]{36}")
+        val ID_PATTERN = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     }
 }
