@@ -68,7 +68,7 @@ class ApkImportManager(private val context: Context) {
             )
             current.add(completeItem)
             save(current)
-            return item
+            return completeItem
         } catch (error: Exception) {
             destination.delete()
             throw error
