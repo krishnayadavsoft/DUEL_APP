@@ -28,7 +28,8 @@ Do not represent a launcher shortcut, Work Profile installation, or app list as 
 - Unsupported apps show a clear reason rather than silently failing.
 
 ## Current milestone (2027-01-01)
-- **Implemented in host app:** APK document picker, validation of selected APK metadata, copy into app-private `files/staged_apks/` (200 MB limit), persistent local APK list with size display, and removal of staged APK files.
+- **Implemented in host app:** APK document picker, validation of selected APK metadata, copy into app-private `files/staged_apks/` (200 MB limit), persistent local APK list with size display, removal of staged APK files, SHA-256 integrity metadata, malformed-index handling, and import quotas (20 files / 500 MB total; 200 MB per APK).
 - **Not implemented:** installing the staged APK into a virtual container, isolated app data, multiple virtual accounts, pause/resume of virtual processes, virtual launcher entries, or virtual uninstall.
+- **Integrity note:** SHA-256 is recorded for each staged APK; this is metadata for integrity checks, not a signature/trust verdict.
 - **Build check:** GitHub Actions run #52 (`53101880890`) passed on commit `1bfe86f8f917b2982f6dfe8a8bbb31197321e5bb` and uploaded a debug APK artifact (2,110,817 bytes). This verifies compilation/package assembly, not Android-device behavior or virtual cloning.
 - **Release warning:** APK staging is a file-management feature only. This artifact must not be advertised as a working app cloner.
