@@ -131,7 +131,7 @@ class MainActivity : Activity() {
         }
         root.addView(importsContainer, LinearLayout.LayoutParams(-1, -2))
         root.addView(TextView(this).apply {
-            text = "Separate app data, multiple accounts, pause/resume, clone launcher and virtual uninstall require a validated virtualization engine."
+            text = "Separate data for cloned apps, multiple app instances, pause/resume, clone launcher and virtual uninstall still require a validated virtualization engine."
             textSize = 12f
             setTextColor(secondary)
             setPadding(0, 20, 0, 0)
