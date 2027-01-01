@@ -47,7 +47,11 @@ jobs:
           fi
           echo "Using stable sdkmanager: $SDKMANAGER"
           "$SDKMANAGER" --version
+          # sdkmanager closes stdin after all licenses are accepted; tolerate
+          # the resulting SIGPIPE from yes while preserving sdkmanager's exit code.
+          set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+          set -o pipefail
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "ndk;29.0.13846066"
 
       - name: Remove identity spoofing and anti-detection code
