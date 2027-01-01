@@ -28,7 +28,7 @@ Do not represent a launcher shortcut, Work Profile installation, or app list as 
 - Unsupported apps show a clear reason rather than silently failing.
 
 ## Current milestone (2027-01-01)
-- **Implemented in host app:** APK document picker, validation of selected APK metadata, copy into app-private `files/staged_apks/`, and a persistent local list of staged APKs.
+- **Implemented in host app:** APK document picker, validation of selected APK metadata, copy into app-private `files/staged_apks/` (200 MB limit), persistent local APK list with size display, and removal of staged APK files.
 - **Not implemented:** installing the staged APK into a virtual container, isolated app data, multiple virtual accounts, pause/resume of virtual processes, virtual launcher entries, or virtual uninstall.
-- **Build check:** GitHub Actions run `53101575330` was queued after the APK-staging commits; do not call the build passed until the run completes successfully.
+- **Build check:** GitHub Actions run #52 (`53101880890`) passed on commit `1bfe86f8f917b2982f6dfe8a8bbb31197321e5bb` and uploaded a debug APK artifact (2,110,817 bytes). This verifies compilation/package assembly, not Android-device behavior or virtual cloning.
 - **Release warning:** APK staging is a file-management feature only. This artifact must not be advertised as a working app cloner.
