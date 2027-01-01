@@ -27,7 +27,7 @@ Candidate repository: https://github.com/virtuandroid/VirtuAndroid
 A smaller MIT-labelled VirtualSpace repository was also inspected, but its current implementation contains placeholder methods and does not yet provide a reliable end-to-end arbitrary APK install/launch path. It is not being used as the runtime.
 
 ## Honest status
-The current branch contains the new host shell, a backend interface, and this rebuild plan. A real virtualisation engine has **not** yet been integrated. Clone install/launch/data separation are not working features at this milestone.
+The current branch contains the new host shell, a backend interface, and this rebuild plan. GitHub Actions successfully built and uploaded a debug APK for the host shell. A real virtualisation engine has **not** yet been integrated. Clone install/launch/data separation are not working features at this milestone.
 
 ## Build and test gates
 1. Pin the selected engine and all submodules to reviewed commit SHAs.
