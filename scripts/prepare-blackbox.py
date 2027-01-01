@@ -66,9 +66,16 @@ def activity_thread(s):
 edit("Bcore/src/main/java/com/tegufy/blackbox/app/BActivityThread.java", activity_thread)
 
 def hide_unsafe_preferences(s):
+    # Insert attributes before the XML tag terminator (not after a self-closing slash).
     for key in ("root_hide", "disable_flag_secure"):
-        pattern = rf'(<SwitchPreferenceCompat\s+app:key="{key}"[^>]*)'
-        s, count = re.subn(pattern, r'\1 app:visible="false" app:enabled="false"', s, count=1)
+        pattern = rf'(<SwitchPreferenceCompat\b(?:(?!>).)*?app:key="{key}"(?:(?!>).)*?)(\s*/?>)'
+        s, count = re.subn(
+            pattern,
+            r'\1 app:visible="false" app:enabled="false"\2',
+            s,
+            count=1,
+            flags=re.DOTALL,
+        )
         if count != 1:
             raise SystemExit(f"Could not disable preference: {key}")
     return s
