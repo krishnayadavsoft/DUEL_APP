@@ -14,8 +14,8 @@ data class ImportedApk(
     val packageName: String,
     val fileName: String,
     val sizeBytes: Long,
-    val sha256: String,
-    val importedAt: Long
+    val sha256: String = "",
+    val importedAt: Long = 0L
 )
 
 /**
@@ -87,7 +87,7 @@ class ApkImportManager(private val context: Context) {
             val obj = array.optJSONObject(index) ?: return@mapNotNull null
             val id = obj.optString("id")
             val fileName = obj.optString("fileName")
-            if (!id.matches(ID_PATTERN) || fileName != "$" + "id.apk") return@mapNotNull null
+            if (!id.matches(ID_PATTERN) || fileName != id + ".apk") return@mapNotNull null
             val file = File(directory, fileName)
             if (file.canonicalFile.parentFile != base || !file.isFile) return@mapNotNull null
             ImportedApk(
