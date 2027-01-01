@@ -45,7 +45,7 @@ def native_makefile(s):
 edit("Bcore/src/main/cpp/Android.mk", native_makefile)
 
 def native_api(s):
-    pattern = r"public static native void setSpoofedProps\\(String\\[\\] keys, String\\[\\] values\\);"
+    pattern = r"public static native void setSpoofedProps\(String\[\] keys, String\[\] values\);"
     new, count = re.subn(pattern,
         "public static void setSpoofedProps(String[] keys, String[] values) { /* identity spoofing disabled */ }",
         s, count=1)
@@ -67,8 +67,8 @@ edit("Bcore/src/main/java/com/tegufy/blackbox/app/BActivityThread.java", activit
 
 def hide_unsafe_preferences(s):
     for key in ("root_hide", "disable_flag_secure"):
-        pattern = rf'(<SwitchPreferenceCompat\\s+app:key="{key}"[^>]*)'
-        s, count = re.subn(pattern, r'\\1 app:visible="false" app:enabled="false"', s, count=1)
+        pattern = rf'(<SwitchPreferenceCompat\s+app:key="{key}"[^>]*)'
+        s, count = re.subn(pattern, r'\1 app:visible="false" app:enabled="false"', s, count=1)
         if count != 1:
             raise SystemExit(f"Could not disable preference: {key}")
     return s
