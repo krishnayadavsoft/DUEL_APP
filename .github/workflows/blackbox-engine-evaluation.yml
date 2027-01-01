@@ -46,9 +46,23 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
+      - name: Locate built APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find blackbox-source -type f -path '*/build/outputs/apk/*' -name '*.apk' -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "No APK found under any module build/outputs/apk directory."
+            find blackbox-source -type d -path '*/build/outputs/apk*' -print
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$APK_PATH" dist/KRISHNA-Dual-Space-engine-evaluation.apk
+          ls -lh dist/KRISHNA-Dual-Space-engine-evaluation.apk
+
       - name: Upload experimental APK
         uses: actions/upload-artifact@v4
         with:
           name: KRISHNA-Dual-Space-BlackBox-engine-evaluation
-          path: blackbox-source/app/build/outputs/apk/debug/app-debug.apk
+          path: dist/KRISHNA-Dual-Space-engine-evaluation.apk
           if-no-files-found: error
