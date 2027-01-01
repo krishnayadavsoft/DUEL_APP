@@ -29,7 +29,7 @@ A separate outcome-focused candidate, TwinnDroid, creates renamed APK copies ins
 See [the engine review](docs/ENGINE_REVIEW_2027-01-01.md) for the full decision.
 
 ## Honest status
-The current branch contains the new host shell, a backend interface, and this rebuild plan. GitHub Actions successfully built and uploaded a debug APK for the host shell. A real virtualisation engine has **not** yet been integrated. Clone install/launch/data separation are not working features at this milestone.
+The current branch contains the new host shell, a backend interface, private APK staging, a saved APK list, and removal of staged APK files. The APK importer validates package metadata, caps imports at 200 MB, and stores files in app-private storage. GitHub Actions run #47 successfully built and uploaded a debug APK for the earlier APK-staging milestone. A real virtualisation engine has **not** yet been integrated. Clone install/launch/data separation, multi-account instances, virtual pause/resume, clone launcher entries, and virtual uninstall are not working features at this milestone.
 
 ## Build and test gates
 1. Pin the selected engine and all submodules to reviewed commit SHAs.
