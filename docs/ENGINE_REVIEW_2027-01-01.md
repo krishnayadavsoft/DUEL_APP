@@ -91,3 +91,25 @@ Do not integrate this fork into the release branch yet. It is a possible isolate
 ### Current result / next gate
 
 The isolated workflow is only a reproducible compile experiment. A successful upstream APK build would not mean the engine is safe, legally cleared, integrated, or verified on the target device. Do not enable it in the production backend until source/dependency provenance is cleared, permissions are minimized, and the runtime test matrix passes on physical Android 13 hardware.
+
+
+## Isolated build result and APK manifest audit — 2027-01-01
+
+### CI result
+
+- The corrected isolated engine workflow passed on commit `95c039e9569feb89f305e6d4b38b34797748af48` (run #3, run ID `53153507625`). All six job steps passed, including Android SDK installation, upstream debug build, and artifact upload.
+- The host-shell Android APK build also passed on the same commit (run #102, run ID `53153507586`). This is still the host shell, not an integrated cloner.
+- Isolated engine artifact: `ISEKHON-VirtualApp-upstream-evaluation-only`, 29,761,497 bytes ZIP, SHA-256 `799b5720abd8a5424088fd7b576a150610f077ab58f8691f448a841f278a6e2a`. It contains arm64-v8a, armeabi-v7a, x86_64 and universal APK outputs. Artifact retention expires 2027-01-15.
+- Host APK artifact: `KRISHNA-Dual-Space-debug-apk`, 2,124,729 bytes, SHA-256 `cd2c74a85d86d9ac0f0625706429586f032413e236bd4f8291119c1c8f2f7e15`. Artifact retention expires 2027-04-01.
+
+### Source and manifest findings
+
+- The pinned upstream root `LICENSE` is Apache License 2.0. This is a positive initial signal, but it does not replace a component-level check of vendored/native code and submodules, plus retention of required notices.
+- Upstream app module uses application ID `io.va.exposed64`, min SDK 21 and target SDK 33, and includes arm64-v8a, armeabi-v7a and x86_64 outputs. The built artifacts are therefore evaluation APKs, not KRISHNA-branded integration packages.
+- The app manifest declares `QUERY_ALL_PACKAGES` and `MANAGE_EXTERNAL_STORAGE`, allows app backup, and exposes a command broadcast receiver. These are privacy/security review items; they must not be carried into KRISHNA without a narrowly justified design and hardening.
+- The source app manifest also has an exported APK installer alias and an exported share bridge. Intent filters and validation must be reviewed before any integration.
+- The engine's library manifest and native components still require full merged-manifest and permission audit. Do not infer that the app manifest excerpt is the complete permission surface.
+
+### Decision
+
+The compile blocker is fixed and the isolated upstream project now builds successfully. Integration remains blocked: build success does not demonstrate runtime compatibility, safe permission scope, process isolation, account data isolation, or stability on Samsung Galaxy A03 / Android 13. Keep the backend disabled and keep the engine artifact separate. Next engineering gate is a source/dependency and merged-manifest audit, followed by a minimal test harness and physical-device validation; no working-cloner claim is allowed before those pass.
