@@ -1,12 +1,14 @@
 package com.krishna.duelapp
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -16,10 +18,14 @@ import java.util.Locale
 /** Host UI: imported APKs are staged files, not virtualized applications. */
 class MainActivity : Activity() {
     private lateinit var importsContainer: LinearLayout
+    private lateinit var accountsContainer: LinearLayout
+    private val accountManager by lazy { VirtualAccountManager(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        accountManager.ensureDefault()
         buildScreen()
+        renderAccounts()
         renderImports()
     }
 
@@ -76,6 +82,36 @@ class MainActivity : Activity() {
         })
         root.addView(statusCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 22 })
 
+        root.addView(TextView(this).apply {
+            text = "Account profiles"
+            textSize = 19f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, 24, 0, 10)
+        })
+        root.addView(TextView(this).apply {
+            text = "Create separate private profile folders (up to 5). These are preparation profiles only; third-party APKs do not run inside them until a real virtualization engine is integrated."
+            textSize = 12f
+            setTextColor(secondary)
+        })
+        root.addView(Button(this).apply {
+            text = "＋  Create account profile"
+            setOnClickListener { showAccountNameDialog("Create account") { name ->
+                try {
+                    accountManager.create(name)
+                    renderAccounts()
+                } catch (error: Exception) {
+                    Toast.makeText(this@MainActivity, error.message ?: "Could not create profile", Toast.LENGTH_LONG).show()
+                }
+            } }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10 })
+        accountsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14, 8, 14, 8)
+            setBackgroundColor(surface)
+        }
+        root.addView(accountsContainer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
+
         root.addView(Button(this).apply {
             text = "＋  Import APK"
             setOnClickListener { openApkPicker() }
@@ -102,6 +138,92 @@ class MainActivity : Activity() {
         })
         val scroll = ScrollView(this).apply { addView(root) }
         setContentView(scroll)
+    }
+
+    private fun renderAccounts() {
+        accountsContainer.removeAllViews()
+        val profiles = accountManager.list()
+        val selected = accountManager.selectedId()
+        accountsContainer.addView(TextView(this).apply {
+            text = "${profiles.size}/5 profiles • Selected profile data stays in its own app-private folder"
+            textSize = 12f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 4, 0, 10)
+        })
+        profiles.forEach { profile ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, 10, 0, 10)
+            }
+            row.addView(TextView(this).apply {
+                text = (if (profile.id == selected) "●  " else "○  ") + profile.name + if (profile.id == selected) "  (Selected)" else ""
+                textSize = 15f
+                setTextColor(if (profile.id == selected) Color.rgb(117, 167, 255) else Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            row.addView(TextView(this).apply {
+                text = "Private profile storage • created ${java.text.SimpleDateFormat("dd MMM yyyy", Locale.US).format(java.util.Date(profile.createdAt))}"
+                textSize = 11f
+                setTextColor(Color.LTGRAY)
+            })
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            if (profile.id != selected) actions.addView(Button(this@MainActivity).apply {
+                text = "Select"
+                setOnClickListener {
+                    if (accountManager.select(profile.id)) renderAccounts()
+                }
+            })
+            actions.addView(Button(this@MainActivity).apply {
+                text = "Rename"
+                setOnClickListener { showAccountNameDialog("Rename account", profile.name) { name ->
+                    try {
+                        accountManager.rename(profile.id, name)
+                        renderAccounts()
+                    } catch (error: Exception) {
+                        Toast.makeText(this@MainActivity, error.message ?: "Rename failed", Toast.LENGTH_LONG).show()
+                    }
+                } }
+            })
+            actions.addView(Button(this@MainActivity).apply {
+                text = "Delete"
+                isEnabled = profiles.size > 1
+                setOnClickListener {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Delete ${profile.name}?")
+                        .setMessage("This permanently deletes this profile's private folder. Other profiles are not affected.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Delete") { _, _ ->
+                            try {
+                                accountManager.delete(profile.id)
+                                renderAccounts()
+                            } catch (error: Exception) {
+                                Toast.makeText(this@MainActivity, error.message ?: "Delete failed", Toast.LENGTH_LONG).show()
+                            }
+                        }.show()
+                }
+            })
+            row.addView(actions)
+            accountsContainer.addView(row)
+            if (profile != profiles.last()) accountsContainer.addView(android.view.View(this).apply {
+                setBackgroundColor(Color.rgb(55, 65, 81))
+                layoutParams = LinearLayout.LayoutParams(-1, 1)
+            })
+        }
+    }
+
+    private fun showAccountNameDialog(title: String, initial: String = "", onSave: (String) -> Unit) {
+        val field = EditText(this).apply {
+            setSingleLine(true)
+            setText(initial)
+            hint = "Account name"
+            setPadding(32, 20, 32, 20)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(field)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ -> onSave(field.text.toString()) }
+            .show()
     }
 
     private fun openApkPicker() {
