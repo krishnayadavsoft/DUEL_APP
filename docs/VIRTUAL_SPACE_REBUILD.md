@@ -3,7 +3,7 @@
 ## Selected direction
 - Architecture: Virtual Space (not Android Work Profile as the cloning mechanism).
 - Priority: stability on Android 13, especially Samsung Galaxy A03.
-- Package currently retained during the migration: `com.krishna.duelapp.v2`.
+- New application ID: `com.krishna.dualspace` (version `2.0.0`).
 - The existing `main` branch is preserved. Work happens on `rebuild/virtual-space-stability`; the pre-rebuild snapshot is `backup/pre-virtual-rebuild-20270101`.
 
 ## Important platform constraint
@@ -28,4 +28,4 @@ Do not represent a launcher shortcut, Work Profile installation, or app list as 
 - Unsupported apps show a clear reason rather than silently failing.
 
 ## Current milestone
-**Scaffold only.** The repository has the backend contract and this plan. No virtualization engine has been selected or integrated yet, and no true third-party app cloning is implemented by this commit.
+**Host shell builds successfully; virtualization remains unimplemented.** GitHub Actions produced a debug APK, but the artifact is not a functional app-cloning release. No true third-party app cloning is implemented by this commit.
