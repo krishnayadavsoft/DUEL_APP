@@ -76,3 +76,18 @@ Do not integrate this fork into the release branch yet. It is a possible isolate
 - Debug APK artifact uploaded successfully (about 2.12 MB).
 - This is a compile/package verification only; no emulator or physical-device test result is available from CI.
 - The profile manager is host-side profile metadata/storage only. It does not yet create virtual Android users, guest package records, guest processes, or per-app isolated databases.
+
+
+## ISEKHON VirtualApp isolated build evaluation — 2027-01-01
+
+- Pinned upstream source commit: `b3c634ad7941765df3da84a207aca94b7861afae`.
+- Added `.github/workflows/virtualapp-engine-evaluation.yml` to build the upstream project in a separate GitHub Actions job. The source is checked out into a temporary CI workspace; it is not copied into the KRISHNA app and no upstream APK is merged into the host APK.
+- The upstream app uses application ID `io.va.exposed64`, legacy Android Support libraries, AGP 7.4.2 / Gradle 7.5, compile SDK 34 and NDK 21.4.7075529. This is a separate toolchain from the host app's Kotlin / AGP 8.7.3 build.
+- The engine library manifest requests a very broad permission set, including contacts, SMS, call logs, location, camera, microphone, account management, overlay, and system-level permissions. These must be removed or justified individually before any KRISHNA distribution.
+- The app manifest also includes broad package visibility and external-storage access declarations. The manifest merge result must be inspected before integration.
+- Upstream claims Android 13+ compatibility fixes, but its documented primary hardware test is Android 14 on a Xiaomi device. Android 13 Samsung compatibility is still unverified.
+- The upstream README itself labels the project highly unstable and not recommended for production.
+
+### Current result / next gate
+
+The isolated workflow is only a reproducible compile experiment. A successful upstream APK build would not mean the engine is safe, legally cleared, integrated, or verified on the target device. Do not enable it in the production backend until source/dependency provenance is cleared, permissions are minimized, and the runtime test matrix passes on physical Android 13 hardware.
