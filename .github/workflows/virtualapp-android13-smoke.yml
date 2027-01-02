@@ -34,23 +34,27 @@ jobs:
           grep -q 'android:name=".dev.CmdReceiver"' "$MANIFEST"
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           path = Path("app/src/main/AndroidManifest.xml")
           text = path.read_text()
-          old = '''<receiver
-                    android:name=".dev.CmdReceiver"
-                    android:enabled="true"
-                    android:exported="true">'''
-          new = '''<receiver
-                    android:name=".dev.CmdReceiver"
-                    android:enabled="true"
-                    android:exported="false">'''
-          if old not in text:
-              raise SystemExit("Expected CmdReceiver manifest block not found; refusing unsafe build")
-          path.write_text(text.replace(old, new, 1))
+          matches = list(re.finditer(r"<receiver\\b[^>]*>", text, flags=re.DOTALL))
+          target = [m for m in matches if re.search(r'android:name=["\\']\\.dev\\.CmdReceiver["\\']', m.group(0))]
+          if len(target) != 1:
+              raise SystemExit(f"Expected exactly one CmdReceiver receiver tag, found {len(target)}")
+          tag = target[0].group(0)
+          if not re.search(r'android:exported=["\\']true["\\']', tag):
+              raise SystemExit("CmdReceiver exported=true attribute not found; refusing unsafe build")
+          hardened = re.sub(r'(android:exported=["\\'])true(["\\'])', r'\\1false\\2', tag, count=1)
+          text = text[:target[0].start()] + hardened + text[target[0].end():]
+          path.write_text(text)
+          verify = re.findall(r"<receiver\\b[^>]*>", text, flags=re.DOTALL)
+          verify = [tag for tag in verify if re.search(r'android:name=["\\']\\.dev\\.CmdReceiver["\\']', tag)]
+          if len(verify) != 1 or not re.search(r'android:exported=["\\']false["\\']', verify[0]):
+              raise SystemExit("CmdReceiver hardening verification failed")
           PY
-          grep -A4 -B1 'android:name=".dev.CmdReceiver"' "$MANIFEST" | grep -q 'android:exported="false"'
           echo "CmdReceiver is non-exported in the isolated evaluation build."
-          
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
