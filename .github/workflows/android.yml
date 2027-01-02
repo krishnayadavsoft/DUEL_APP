@@ -84,10 +84,14 @@ jobs:
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           test -n "$SDK_ROOT"
+          export ANDROID_HOME="$SDK_ROOT"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -x "$SDKMANAGER"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          # sdkmanager may close stdin after accepting all licenses; avoid pipefail on yes SIGPIPE.
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
           "$SDKMANAGER" --install "platforms;android-34" "build-tools;30.0.0" "ndk;21.4.7075529" "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64"
 
       - name: Build pinned virtual engine evaluation APK
