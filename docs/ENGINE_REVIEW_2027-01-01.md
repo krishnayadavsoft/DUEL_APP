@@ -127,3 +127,10 @@ A follow-up source inspection found additional blockers that are more serious th
 ### Updated decision
 
 ISEKHON/VirtualApp is **not safe to integrate as-is**. The successful isolated build is retained only as a research artifact. Before any integration experiment, create a KRISHNA-owned hardened fork/patch set that removes the exported command receiver and unnecessary permissions, validates every exported component, records all third-party licences, and builds a merged-manifest report. If the engine cannot operate after those reductions, reject it rather than requesting broad permissions from the user.
+
+
+## CI smoke-test correction — 2027-01-02
+
+The pinned ISEKHON/VirtualApp source compiled successfully in the isolated engine job. The first API 33 emulator attempt booted successfully, but the test action executed each script line independently; a multi-line shell loop was therefore parsed as an incomplete command and the smoke test stopped before APK installation. This was a CI script error, not evidence of an engine startup crash.
+
+The smoke-test script now uses single-command checks compatible with the action runner. Intermediate engine APKs are no longer included in uploaded diagnostics; only logcat diagnostics are retained. The host APK workflow no longer runs on every rebuild-branch push and no longer uploads intermediate APK artifacts. The corrected API 33 smoke test must pass before any engine integration decision.
