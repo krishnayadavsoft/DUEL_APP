@@ -11,7 +11,7 @@ permissions:
 
 # Keep only the newest integrated run for this branch; avoid duplicate emulator queues.
 concurrency:
-  group: dual-space-integrated-${{ github.ref }}
+  group: dual-space-integrated-${{ github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
