@@ -180,6 +180,9 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: virtualapp-api33-smoke-logs
-          path: |\n            engine-smoke-logcat.txt\n            engine-permissions.txt\n            engine-merged-manifest.xml
+          path: |
+            engine-smoke-logcat.txt
+            engine-permissions.txt
+            engine-merged-manifest.xml
           if-no-files-found: warn
           retention-days: 14
