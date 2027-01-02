@@ -53,7 +53,7 @@ def main():
     print("=== Launcher resolution ===")
     print(resolution)
     components = re.findall(
-        r"^([A-Za-z0-9_.]+)/([A-Za-z0-9_.$]+)\\s*$",
+        r"^([A-Za-z0-9_.]+)/([A-Za-z0-9_.$]+)\s*$",
         resolution,
         flags=re.MULTILINE,
     )
@@ -91,7 +91,7 @@ def main():
     print("=== Process PID ===")
     print(pid_output or "No live process PID found")
     print("=== Fatal markers ===")
-    print("\\n".join(fatal_lines[-30:]) if fatal_lines else "No fatal markers detected")
+    print("\n".join(fatal_lines[-30:]) if fatal_lines else "No fatal markers detected")
 
     if not pid_output.strip():
         raise SystemExit("Launcher returned but no live engine process was found")
