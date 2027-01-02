@@ -1,7 +1,6 @@
 package com.krishna.duelapp
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -17,7 +16,7 @@ class VirtualAccountManagerTest {
 
     @Before
     fun setUp() {
-        context = ApplicationProvider.getApplicationContext()
+        context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("virtual_account_profiles", Context.MODE_PRIVATE)
             .edit().clear().commit()
         File(context.filesDir, "virtual_accounts").deleteRecursively()
