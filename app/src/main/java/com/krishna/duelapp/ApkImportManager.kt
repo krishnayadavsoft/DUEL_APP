@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.zip.ZipFile
 
 data class ImportedApk(
     val id: String,
@@ -62,8 +63,18 @@ class ApkImportManager(context: Context, accountId: String) {
                 }
             }
             require(destination.length() > 0L) { "Selected APK is empty" }
+            // An APK is a ZIP archive containing the compiled Android manifest.
+            // Check the archive before asking PackageManager to parse it.
+            ZipFile(destination).use { archive ->
+                require(archive.getEntry("AndroidManifest.xml") != null) {
+                    "Selected file is not an Android APK (compiled manifest is missing)"
+                }
+            }
             val packageInfo = appContext.packageManager.getPackageArchiveInfo(destination.absolutePath, 0)
-                ?: throw IllegalArgumentException("Selected file is not a valid Android APK")
+                ?: throw IllegalArgumentException("Android could not read this APK package")
+            require(packageInfo.packageName.isNotBlank() && packageInfo.packageName.length <= 255) {
+                "APK package name is missing or invalid"
+            }
             val appInfo = packageInfo.applicationInfo
             appInfo?.sourceDir = destination.absolutePath
             appInfo?.publicSourceDir = destination.absolutePath
