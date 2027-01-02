@@ -169,15 +169,26 @@ jobs:
             adb install -r "$ENGINE_APK"
             adb shell pm path io.va.exposed64
             adb shell cmd package resolve-activity --brief io.va.exposed64 > engine-launcher-resolution.txt 2>&1 || true
-            adb shell monkey -p io.va.exposed64 1 > engine-monkey-output.txt 2>&1 || true
-            sleep 20
+            LAUNCHER="$(tr -d '\\r' < engine-launcher-resolution.txt | grep -E '^[[:alnum:]_.]+/[[:alnum:]_.$]+' | tail -n 1 || true)"
+            if [ -z "$LAUNCHER" ]; then
+              echo "No launchable activity resolved for io.va.exposed64"
+              cat engine-launcher-resolution.txt
+              exit 1
+            fi
+            echo "Launching explicit component: $LAUNCHER"
+            adb shell am force-stop io.va.exposed64 || true
+            adb shell am start -W -n "$LAUNCHER" > engine-monkey-output.txt 2>&1 || true
+            for attempt in $(seq 1 30); do
+              adb shell pidof io.va.exposed64 > engine-process-pid.txt 2>&1 || true
+              if [ -s engine-process-pid.txt ]; then break; fi
+              sleep 2
+            done
             adb shell dumpsys package io.va.exposed64 > engine-package-dump.txt 2>&1 || true
             adb shell dumpsys activity activities > engine-activity-dump.txt 2>&1 || true
-            adb shell pidof io.va.exposed64 > engine-process-pid.txt 2>&1 || true
-            adb logcat -d -t 8000 > engine-smoke-logcat.txt
+            adb logcat -d -t 12000 > engine-smoke-logcat.txt
             echo "=== Launcher resolution ==="
             cat engine-launcher-resolution.txt
-            echo "=== Monkey output ==="
+            echo "=== Explicit launch output ==="
             cat engine-monkey-output.txt
             echo "=== Process PID ==="
             cat engine-process-pid.txt
