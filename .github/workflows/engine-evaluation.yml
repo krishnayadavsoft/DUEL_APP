@@ -2,11 +2,6 @@ name: BlackBox Engine Source Evaluation
 on:
   push:
     branches: [ "opensource-engine-import" ]
-    paths:
-      - "engine/blackbox"
-      - ".gitmodules"
-      - ".github/workflows/engine-evaluation.yml"
-      - "ENGINE_IMPORT_STATUS.md"
   workflow_dispatch:
 permissions:
   contents: read
