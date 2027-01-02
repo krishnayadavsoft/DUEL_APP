@@ -34,23 +34,25 @@ jobs:
           grep -q 'android:name=".dev.CmdReceiver"' "$MANIFEST"
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           path = Path("app/src/main/AndroidManifest.xml")
           text = path.read_text()
-          matches = list(re.finditer(r"<receiver\\b[^>]*>", text, flags=re.DOTALL))
-          target = [m for m in matches if re.search(r'android:name=["\\']\\.dev\\.CmdReceiver["\\']', m.group(0))]
-          if len(target) != 1:
-              raise SystemExit(f"Expected exactly one CmdReceiver receiver tag, found {len(target)}")
-          tag = target[0].group(0)
-          if not re.search(r'android:exported=["\\']true["\\']', tag):
-              raise SystemExit("CmdReceiver exported=true attribute not found; refusing unsafe build")
-          hardened = re.sub(r'(android:exported=["\\'])true(["\\'])', r'\\1false\\2', tag, count=1)
-          text = text[:target[0].start()] + hardened + text[target[0].end():]
+          marker = 'android:name=".dev.CmdReceiver"'
+          if text.count(marker) != 1:
+              raise SystemExit(f"Expected one CmdReceiver declaration, found {text.count(marker)}")
+          pos = text.index(marker)
+          start = text.rfind("<receiver", 0, pos)
+          end = text.find(">", pos)
+          if start < 0 or end < 0:
+              raise SystemExit("Could not isolate CmdReceiver XML start tag")
+          tag = text[start:end + 1]
+          if 'android:exported="true"' not in tag:
+              raise SystemExit("CmdReceiver exported=true not found; refusing unsafe build")
+          tag = tag.replace('android:exported="true"', 'android:exported="false"', 1)
+          text = text[:start] + tag + text[end + 1:]
           path.write_text(text)
-          verify = re.findall(r"<receiver\\b[^>]*>", text, flags=re.DOTALL)
-          verify = [tag for tag in verify if re.search(r'android:name=["\\']\\.dev\\.CmdReceiver["\\']', tag)]
-          if len(verify) != 1 or not re.search(r'android:exported=["\\']false["\\']', verify[0]):
+          check = text[text.rfind("<receiver", 0, text.index(marker)):text.find(">", text.index(marker)) + 1]
+          if 'android:exported="false"' not in check:
               raise SystemExit("CmdReceiver hardening verification failed")
           PY
           echo "CmdReceiver is non-exported in the isolated evaluation build."
