@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - rebuild/virtual-space-stability
-    paths:
-      - .github/workflows/virtualapp-android13-smoke.yml
 
 permissions:
   contents: read
