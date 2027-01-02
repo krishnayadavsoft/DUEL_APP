@@ -1,0 +1,15 @@
+name: VirtualApp Android 13 emulator smoke test
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Automated engine checks now run inside the single integrated workflow:
+# .github/workflows/android.yml. Manual dispatch remains available for diagnosis.
+jobs:
+  integrated-workflow-pointer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain canonical pipeline
+        run: echo "Use the integrated Host + Engine + Android 13 pipeline in android.yml."
