@@ -50,7 +50,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK_PATH="$(find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*.apk' | grep -i debug | head -n 1 || true)"
+          APK_PATH="$(find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*x86_64.apk' | head -n 1 || true)"
+          if [ -z "$APK_PATH" ]; then
+            APK_PATH="$(find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*universal*.apk' | head -n 1 || true)"
+          fi
           if [ -z "$APK_PATH" ]; then
             echo "No debug APK found. Available APK outputs:"
             find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*.apk' -print || true
