@@ -134,3 +134,16 @@ ISEKHON/VirtualApp is **not safe to integrate as-is**. The successful isolated b
 The pinned ISEKHON/VirtualApp source compiled successfully in the isolated engine job. The first API 33 emulator attempt booted successfully, but the test action executed each script line independently; a multi-line shell loop was therefore parsed as an incomplete command and the smoke test stopped before APK installation. This was a CI script error, not evidence of an engine startup crash.
 
 The smoke-test script now uses single-command checks compatible with the action runner. Intermediate engine APKs are no longer included in uploaded diagnostics; only logcat diagnostics are retained. The host APK workflow no longer runs on every rebuild-branch push and no longer uploads intermediate APK artifacts. The corrected API 33 smoke test must pass before any engine integration decision.
+
+
+## Run #22 Android 13 emulator result — 2027-01-02
+
+- Workflow run: [53249800639](https://github.com/krishnayadavsoft/DUEL_APP/actions/runs/53249800639), commit `afca4ba8cb1c34683d72b9eb4e3c4163a401aa13`.
+- All 13 job steps completed successfully. The isolated evaluation APK installed on an API 33 x86_64 emulator, package path resolution succeeded, launcher invocation completed, process ID was observed, and the captured logcat contained no `FATAL EXCEPTION` / matching process fatal-exception marker.
+- The packaged merged-manifest audit completed and reported **199 permissions, 16 sensitive/broad permissions requiring justification, and 9 explicitly exported components**. The `.dev.CmdReceiver` receiver was changed to non-exported in this isolated evaluation checkout and the packaged-manifest security gate passed.
+- Diagnostics artifact: [virtualapp-api33-smoke-logs](https://github.com/krishnayadavsoft/DUEL_APP/actions/runs/53249800639/artifacts/18445879559). It contains manifest/permission/log diagnostics only, not an installable engine APK.
+- Host compile/test workflow run #142 ([53249805141](https://github.com/krishnayadavsoft/DUEL_APP/actions/runs/53249805141)) also passed on the same commit, including unit tests and host APK packaging; the workflow intentionally does not publish the intermediate host APK.
+
+### What this proves — and what it does not
+
+This is an isolated engine startup smoke test on a generic API 33 x86_64 emulator. It does **not** prove the engine is integrated into KRISHNA Dual Space, that guest APK installation or execution works, that per-instance app data is isolated, or that the app is compatible with the physical Samsung Galaxy A03. It also does not clear the engine for distribution: 199 permissions and 9 exported components remain a substantial review surface, and 16 broad/sensitive permissions still require justification/minimization. Component-level licensing/native provenance and physical-device security/stability testing remain release blockers. Keep the production backend disabled.
