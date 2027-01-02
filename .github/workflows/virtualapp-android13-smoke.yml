@@ -168,12 +168,28 @@ jobs:
             adb shell getprop sys.boot_completed | grep -q '^1$'
             adb install -r "$ENGINE_APK"
             adb shell pm path io.va.exposed64
-            adb shell monkey -p io.va.exposed64 1
+            adb shell cmd package resolve-activity --brief io.va.exposed64 > engine-launcher-resolution.txt 2>&1 || true
+            adb shell monkey -p io.va.exposed64 1 > engine-monkey-output.txt 2>&1 || true
             sleep 20
-            adb shell dumpsys package io.va.exposed64
-            adb shell pidof io.va.exposed64
-            adb logcat -d -t 5000 > engine-smoke-logcat.txt
-            ! grep -E "FATAL EXCEPTION|Process: io.va.exposed64" engine-smoke-logcat.txt
+            adb shell dumpsys package io.va.exposed64 > engine-package-dump.txt 2>&1 || true
+            adb shell dumpsys activity activities > engine-activity-dump.txt 2>&1 || true
+            adb shell pidof io.va.exposed64 > engine-process-pid.txt 2>&1 || true
+            adb logcat -d -t 8000 > engine-smoke-logcat.txt
+            echo "=== Launcher resolution ==="
+            cat engine-launcher-resolution.txt
+            echo "=== Monkey output ==="
+            cat engine-monkey-output.txt
+            echo "=== Process PID ==="
+            cat engine-process-pid.txt
+            echo "=== Crash markers ==="
+            if grep -E "FATAL EXCEPTION|Process: io.va.exposed64" engine-smoke-logcat.txt; then
+              echo "Engine process crashed during startup."
+              exit 1
+            fi
+            if ! grep -q '[0-9]' engine-process-pid.txt; then
+              echo "Engine package installed, but no live process remained after launcher attempt."
+              exit 1
+            fi
 
       - name: Upload smoke-test logs only
         if: always()
@@ -182,6 +198,11 @@ jobs:
           name: virtualapp-api33-smoke-logs
           path: |
             engine-smoke-logcat.txt
+            engine-monkey-output.txt
+            engine-launcher-resolution.txt
+            engine-package-dump.txt
+            engine-activity-dump.txt
+            engine-process-pid.txt
             engine-permissions.txt
             engine-merged-manifest.xml
           if-no-files-found: warn
