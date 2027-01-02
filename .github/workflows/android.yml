@@ -2,6 +2,8 @@ name: Android Host Compile Check
 on:
   pull_request:
     branches: [ "main" ]
+  push:
+    branches: [ "rebuild/virtual-space-stability" ]
   workflow_dispatch:
 permissions:
   contents: read
