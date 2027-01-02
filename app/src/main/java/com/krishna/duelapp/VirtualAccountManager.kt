@@ -67,7 +67,6 @@ class VirtualAccountManager(context: Context) {
     fun create(name: String): AccountProfile {
         val cleanName = validateName(name)
         val existing = list()
-        require(existing.size < MAX_ACCOUNTS) { "Maximum 5 account profiles allowed" }
         val id = UUID.randomUUID().toString()
         val directory = File(root, id)
         check(directory.mkdirs()) { "Could not create private account storage" }
@@ -155,7 +154,6 @@ class VirtualAccountManager(context: Context) {
     private companion object {
         const val KEY_ITEMS = "profiles"
         const val KEY_SELECTED = "selected_id"
-        const val MAX_ACCOUNTS = 5
         const val MAX_NAME_LENGTH = 24
         val ID_PATTERN = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     }
