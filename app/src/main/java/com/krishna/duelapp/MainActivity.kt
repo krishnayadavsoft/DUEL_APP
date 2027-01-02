@@ -90,7 +90,7 @@ class MainActivity : Activity() {
             setPadding(0, 24, 0, 10)
         })
         root.addView(TextView(this).apply {
-            text = "Create separate private profile folders (up to 5). These are preparation profiles only; third-party APKs do not run inside them until a real virtualization engine is integrated."
+            text = "Create configurable private profile folders. The number of profiles is limited by available device storage; these are preparation profiles only, and third-party APKs do not run inside them until a real virtualization engine is integrated."
             textSize = 12f
             setTextColor(secondary)
         })
@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         val profiles = accountManager.list()
         val selected = accountManager.selectedId()
         accountsContainer.addView(TextView(this).apply {
-            text = "${profiles.size}/5 profiles • Selected profile data stays in its own app-private folder"
+            text = "${profiles.size} profiles • Selected profile data stays in its own app-private folder"
             textSize = 12f
             setTextColor(Color.LTGRAY)
             setPadding(0, 4, 0, 10)
