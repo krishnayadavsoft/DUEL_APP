@@ -2,8 +2,6 @@ name: KRISHNA Dual Space - Integrated Android CI
 on:
   pull_request:
     branches: ["main"]
-  push:
-    branches: ["rebuild/virtual-space-stability"]
   workflow_dispatch:
 
 permissions:
