@@ -1,9 +1,9 @@
-name: DUEL_APP Hourly Monitor
+name: DUEL_APP 5-Minute Monitor
 
 on:
   schedule:
-    # 00:00 UTC = 05:30 IST; 30 minutes past each UTC hour = top of each IST hour.
-    - cron: '30 * * * *'
+    # GitHub Actions scheduled workflows use UTC; every 5 minutes.
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: duel-app-hourly-monitor
+  group: duel-app-5-minute-monitor
   cancel-in-progress: false
 
 jobs:
@@ -43,7 +43,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: duel-app-hourly-report-${{ github.run_number }}
+          name: duel-app-5-minute-report-${{ github.run_number }}
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/reports/tests/
