@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest integrated run for this branch; avoid duplicate emulator queues.
+concurrency:
+  group: dual-space-integrated-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   integrated-build-and-smoke:
     name: Host + Virtual Engine + Android 13 smoke test
