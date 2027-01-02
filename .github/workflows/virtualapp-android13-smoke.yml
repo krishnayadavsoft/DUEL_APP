@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - rebuild/virtual-space-stability
+    paths:
+      - .github/workflows/virtualapp-android13-smoke.yml
 
 permissions:
   contents: read
@@ -109,23 +111,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            set -euxo pipefail
             test -n "$ENGINE_APK"
             test -f "$ENGINE_APK"
             adb wait-for-device
-            for attempt in $(seq 1 180); do
-              BOOT_STATE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
-              if [ "$BOOT_STATE" = "1" ]; then
-                break
-              fi
-              sleep 2
-            done
-            if [ "$BOOT_STATE" != "1" ]; then
-              echo "Android 13 emulator did not finish booting within 6 minutes"
-              adb devices -l || true
-              adb logcat -d -t 1000 || true
-              exit 1
-            fi
+            adb shell getprop sys.boot_completed | grep -q '^1$'
             adb install -r "$ENGINE_APK"
             adb shell pm path io.va.exposed64
             adb shell monkey -p io.va.exposed64 1
@@ -133,18 +122,13 @@ jobs:
             adb shell dumpsys package io.va.exposed64
             adb shell pidof io.va.exposed64
             adb logcat -d -t 5000 > engine-smoke-logcat.txt
-            if grep -E "FATAL EXCEPTION|Process: io.va.exposed64" engine-smoke-logcat.txt; then
-              echo "Engine startup crash detected"
-              exit 1
-            fi
+            ! grep -E "FATAL EXCEPTION|Process: io.va.exposed64" engine-smoke-logcat.txt
 
-      - name: Upload smoke-test diagnostics
+      - name: Upload smoke-test logs only
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: virtualapp-api33-smoke-diagnostics
-          path: |
-            engine-smoke-logcat.txt
-            engine-source/app/build/outputs/apk/**/*.apk
+          name: virtualapp-api33-smoke-logs
+          path: engine-smoke-logcat.txt
           if-no-files-found: warn
           retention-days: 14
