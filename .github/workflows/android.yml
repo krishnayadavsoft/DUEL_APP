@@ -21,5 +21,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
-      - name: Compile host app without publishing APK
-        run: gradle --no-daemon test
+      - name: Run tests and package host APK (do not publish intermediate APK)
+        run: |
+          gradle --no-daemon test assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
