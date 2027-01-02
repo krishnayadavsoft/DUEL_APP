@@ -196,6 +196,9 @@ class MainActivity : Activity() {
                             try {
                                 accountManager.delete(profile.id)
                                 renderAccounts()
+                                // Deleting the selected profile changes the active APK index.
+                                // Refresh it so files from the removed profile are never shown.
+                                renderImports()
                             } catch (error: Exception) {
                                 Toast.makeText(this@MainActivity, error.message ?: "Delete failed", Toast.LENGTH_LONG).show()
                             }
