@@ -201,3 +201,14 @@ Keep `NotConfiguredVirtualSpaceBackend` fail-closed. Do not claim APK staging or
 - Its CI workflow builds binaries and then uploads APK/engine outputs to an external GoFile service. This external upload step is unnecessary for our build and is a supply-chain/data-handling concern; it must not be copied into our workflows.
 - The README's "production-grade" wording is a project claim, not independent validation. No target-device evidence for the Galaxy A03 / Android 13 was established in this review.
 - Decision: not approved for integration. Reconsider only after license verification, source/native code audit, removal of external upload behavior, reproducible build review, resource/performance assessment, and a target-device proof of concept.
+
+
+## Run #29 API 33 smoke-test result — 2027-01-02
+
+- Workflow run: [53267680733](https://github.com/krishnayadavsoft/DUEL_APP/actions/runs/53267680733), commit `95468fa5c23d762823a7021a71affe03f29f1d02`.
+- Result: **PASS**. The pinned upstream engine APK built, installed on the API 33 x86_64 emulator, resolved its launcher activity (`io.virtualapp.splash.SplashActivity`), launched through Android's monkey runner, and remained alive with process PID `2777` after the 20-second wait.
+- Captured logcat contained no `FATAL EXCEPTION` or matching process fatal-exception marker.
+- Diagnostics artifact: [virtualapp-api33-smoke-logs](https://github.com/krishnayadavsoft/DUEL_APP/actions/runs/53267680733/artifacts/18452964658). This contains logs and manifest diagnostics only; it is not an installable release APK.
+- This closes the earlier shell-assertion syntax issue. It proves standalone engine startup on a generic API 33 emulator only. It does **not** prove guest APK install/launch, multi-account isolation, pause/resume, safe permission scope, engine embedding, or Galaxy A03 hardware compatibility.
+- The smoke test still reports 199 packaged permissions and 9 explicitly exported components; 16 permissions are classified by the current audit as broad/sensitive and require justification. The workflow only hardens `.dev.CmdReceiver` in its temporary evaluation checkout; it does not resolve the remaining exported-component and permission review.
+- Decision: keep the production backend fail-closed. Do not merge the upstream app APK or mark cloning features complete based on this result.
