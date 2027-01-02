@@ -15,7 +15,7 @@ jobs:
   build-and-smoke-test:
     name: Build engine and test app startup on API 33
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - name: Checkout pinned upstream source
         uses: actions/checkout@v5
@@ -103,11 +103,11 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          cores: 2
-          ram-size: 2048M
-          heap-size: 512M
-          disk-size: 4G
-          emulator-boot-timeout: 300
+          cores: 4
+          ram-size: 4096M
+          heap-size: 1024M
+          disk-size: 6G
+          emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
