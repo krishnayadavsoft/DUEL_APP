@@ -114,10 +114,12 @@ jobs:
           "$AAPT" dump permissions "$APK_PATH" > "$GITHUB_WORKSPACE/engine-permissions.txt"
           "$APKANALYZER" manifest print "$APK_PATH" > "$GITHUB_WORKSPACE/engine-merged-manifest.xml"
           python3 - <<'PY'
+          import os
           import xml.etree.ElementTree as ET
           from pathlib import Path
           ns = "{http://schemas.android.com/apk/res/android}"
-          root = ET.parse(Path.home() / "dummy").getroot() if False else ET.parse("/home/runner/work/DUEL_APP/DUEL_APP/engine-merged-manifest.xml").getroot()
+          manifest_path = Path(os.environ["GITHUB_WORKSPACE"]) / "engine-merged-manifest.xml"
+          root = ET.parse(manifest_path).getroot()
           permissions = sorted({n.attrib.get(ns + "name", "") for n in root.findall("uses-permission") if n.attrib.get(ns + "name")})
           sensitive = [p for p in permissions if any(k in p for k in ("READ_SMS","RECEIVE_SMS","READ_CALL_LOG","WRITE_CALL_LOG","MANAGE_EXTERNAL_STORAGE","QUERY_ALL_PACKAGES","SYSTEM_ALERT_WINDOW","READ_CONTACTS","ACCESS_FINE_LOCATION","RECORD_AUDIO","CAMERA","REQUEST_INSTALL_PACKAGES","DELETE_PACKAGES","CLEAR_APP_USER_DATA"))]
           exported = []
