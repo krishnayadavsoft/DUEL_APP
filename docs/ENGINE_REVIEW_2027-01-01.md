@@ -192,3 +192,12 @@ Do not copy the upstream app module or enable `VirtualSpaceBackend` yet. The cur
 No reviewed candidate currently clears all of the following gates for this release: compatible license and complete source/dependency provenance, Android 13 compatibility, acceptable security/permission scope, stable guest APK install/launch, per-instance data isolation, lifecycle handling, and target-device validation.
 
 Keep `NotConfiguredVirtualSpaceBackend` fail-closed. Do not claim APK staging or host-side profile folders are virtual cloning. Continue candidate evaluation and implementation of independently testable host-side features, but do not merge an unqualified engine or ship an intermediate APK.
+
+
+### Fiki-io/Vmers — additional screening (2027-01-02)
+
+- The README describes a full Android 15 guest OS running in an ARM64 container, not the selected in-process guest-app virtualization engine. It therefore changes the architecture and adds a full guest OS/ROM footprint.
+- The repository README claims Apache-2.0, but a root `LICENSE` file could not be retrieved from the default branch during this review. Treat the license as unverified until a valid license file and third-party notices are present.
+- Its CI workflow builds binaries and then uploads APK/engine outputs to an external GoFile service. This external upload step is unnecessary for our build and is a supply-chain/data-handling concern; it must not be copied into our workflows.
+- The README's "production-grade" wording is a project claim, not independent validation. No target-device evidence for the Galaxy A03 / Android 13 was established in this review.
+- Decision: not approved for integration. Reconsider only after license verification, source/native code audit, removal of external upload behavior, reproducible build review, resource/performance assessment, and a target-device proof of concept.
