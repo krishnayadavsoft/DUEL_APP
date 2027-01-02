@@ -6,12 +6,16 @@ on:
       - "engine/blackbox"
       - ".gitmodules"
       - ".github/workflows/engine-evaluation.yml"
+      - "ENGINE_IMPORT_STATUS.md"
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   evaluate:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout source and submodules
         uses: actions/checkout@v4
@@ -22,10 +26,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses || true
-      - name: Install upstream NDK
-        run: sdkmanager "ndk;29.0.13846066"
+      - name: Accept licenses and install upstream NDK
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" "ndk;29.0.13846066"
       - name: Build BlackBox core AAR
         working-directory: engine/blackbox
         run: ./gradlew :Bcore:assembleDebug
