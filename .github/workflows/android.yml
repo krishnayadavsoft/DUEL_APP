@@ -1,29 +1,173 @@
-name: Android Host Compile Check
+name: KRISHNA Dual Space - Integrated Android CI
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
   push:
-    branches: [ "rebuild/virtual-space-stability" ]
+    branches: ["rebuild/virtual-space-stability"]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  compile:
+  integrated-build-and-smoke:
+    name: Host + Virtual Engine + Android 13 smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 75
     steps:
-      - name: Checkout
+      - name: Checkout KRISHNA Dual Space host repository
         uses: actions/checkout@v7
+        with:
+          path: host-source
+
+      - name: Checkout pinned VirtualApp evaluation source
+        uses: actions/checkout@v5
+        with:
+          repository: ISEKHON/VirtualApp
+          ref: b3c634ad7941765df3da84a207aca94b7861afae
+          path: engine-source
+          persist-credentials: false
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
-      - name: Run tests and package host APK (do not publish intermediate APK)
+
+      - name: Build and test host application
+        working-directory: host-source
         run: |
+          set -euo pipefail
           gradle --no-daemon test assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
+          echo "HOST_APK=$GITHUB_WORKSPACE/host-source/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+
+      - name: Harden exported command receiver in isolated engine evaluation checkout
+        working-directory: engine-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANIFEST="app/src/main/AndroidManifest.xml"
+          grep -q 'android:name=".dev.CmdReceiver"' "$MANIFEST"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("app/src/main/AndroidManifest.xml")
+          text = path.read_text()
+          marker = 'android:name=".dev.CmdReceiver"'
+          if text.count(marker) != 1:
+              raise SystemExit(f"Expected one CmdReceiver declaration, found {text.count(marker)}")
+          pos = text.index(marker)
+          start = text.rfind("<receiver", 0, pos)
+          end = text.find(">", pos)
+          if start < 0 or end < 0:
+              raise SystemExit("Could not isolate CmdReceiver XML start tag")
+          tag = text[start:end + 1]
+          if 'android:exported="true"' not in tag:
+              raise SystemExit("CmdReceiver exported=true not found; refusing unsafe evaluation build")
+          tag = tag.replace('android:exported="true"', 'android:exported="false"', 1)
+          path.write_text(text[:start] + tag + text[end + 1:])
+          PY
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -x "$SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --install "platforms;android-34" "build-tools;30.0.0" "ndk;21.4.7075529" "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64"
+
+      - name: Build pinned virtual engine evaluation APK
+        working-directory: engine-source
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Locate engine APK and audit packaged manifest
+        working-directory: host-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*x86_64.apk' | head -n 1 || true)"
+          if [ -z "$APK_PATH" ]; then
+            APK_PATH="$(find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*universal*.apk' | head -n 1 || true)"
+          fi
+          if [ -z "$APK_PATH" ]; then
+            echo "No compatible engine APK found. Available APKs:"
+            find "$GITHUB_WORKSPACE/engine-source" -type f -path '*/build/outputs/apk/*' -name '*.apk' -print || true
+            exit 1
+          fi
+          echo "ENGINE_APK=$APK_PATH" >> "$GITHUB_ENV"
+          AAPT="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          APKANALYZER="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/cmdline-tools" -type f -name apkanalyzer | head -n 1)"
+          test -x "$AAPT"
+          test -x "$APKANALYZER"
+          "$AAPT" dump permissions "$APK_PATH" > "$GITHUB_WORKSPACE/engine-permissions.txt"
+          "$APKANALYZER" manifest print "$APK_PATH" > "$GITHUB_WORKSPACE/engine-merged-manifest.xml"
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ns = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse(Path.home() / "dummy").getroot() if False else ET.parse("/home/runner/work/DUEL_APP/DUEL_APP/engine-merged-manifest.xml").getroot()
+          permissions = sorted({n.attrib.get(ns + "name", "") for n in root.findall("uses-permission") if n.attrib.get(ns + "name")})
+          sensitive = [p for p in permissions if any(k in p for k in ("READ_SMS","RECEIVE_SMS","READ_CALL_LOG","WRITE_CALL_LOG","MANAGE_EXTERNAL_STORAGE","QUERY_ALL_PACKAGES","SYSTEM_ALERT_WINDOW","READ_CONTACTS","ACCESS_FINE_LOCATION","RECORD_AUDIO","CAMERA","REQUEST_INSTALL_PACKAGES","DELETE_PACKAGES","CLEAR_APP_USER_DATA"))]
+          exported = []
+          for kind in ("activity","activity-alias","service","receiver","provider"):
+              for node in root.findall(".//" + kind):
+                  if node.attrib.get(ns + "exported") == "true":
+                      exported.append((kind, node.attrib.get(ns + "name", "<unnamed>")))
+          print(f"Manifest audit: {len(permissions)} permissions; {len(sensitive)} sensitive/broad; {len(exported)} exported components.")
+          for p in sensitive: print("SENSITIVE:", p)
+          for kind, name in exported: print("EXPORTED:", kind, name)
+          cmd = [n for n in root.findall(".//receiver") if n.attrib.get(ns + "name", "").endswith(".dev.CmdReceiver")]
+          if any(n.attrib.get(ns + "exported") == "true" for n in cmd):
+              raise SystemExit("Security gate failed: CmdReceiver is exported")
+          PY
+
+      - name: Run Android 13 engine startup smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 4
+          ram-size: 4096M
+          heap-size: 1024M
+          disk-size: 6G
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            cd "$GITHUB_WORKSPACE/host-source"
+            python3 .github/scripts/virtualapp_api33_smoke.py "$ENGINE_APK"
+
+      - name: Upload integrated diagnostics (no intermediate APK)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: integrated-android13-diagnostics
+          path: |
+            engine-permissions.txt
+            engine-merged-manifest.xml
+            host-source/engine-install-output.txt
+            host-source/engine-package-path.txt
+            host-source/engine-launcher-resolution.txt
+            host-source/engine-launch-output.txt
+            host-source/engine-process-pid.txt
+            host-source/engine-package-dump.txt
+            host-source/engine-activity-dump.txt
+            host-source/engine-smoke-logcat.txt
+          if-no-files-found: warn
+          retention-days: 14
