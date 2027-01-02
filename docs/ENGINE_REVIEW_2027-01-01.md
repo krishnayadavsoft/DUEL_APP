@@ -170,3 +170,25 @@ The source also builds as a standalone host app with its own application ID, lau
 ### Integration decision
 
 Do not copy the upstream app module or enable `VirtualSpaceBackend` yet. The current pinned engine is an evaluation candidate, not a production-ready embeddable library. Continue with a separate engine-core extraction spike only after dependency provenance is resolved; if the core cannot be isolated without retaining unsafe permissions/components or breaking Android 13 runtime behavior, reject this candidate rather than ship a misleading or unsafe cloner.
+
+
+## Additional candidate review — MultiApp and Android Virtualization Framework (2027-01-02)
+
+### WaxMoon/MultiApp
+
+- The upstream README advertises Android 6–13 support and multi-open app functionality, but explicitly states that the repository will no longer be maintained.
+- The README identifies both the project and its `opensdk` submodule as AGPL-3.0 and asks users to contact the maintainer before publishing software. This is not an automatically cleared dependency for this product.
+- Its advertised support and old changelog are not evidence of stability on the Samsung Galaxy A03 / Android 13.
+- Decision: do not integrate. Maintenance status, AGPL obligations, submodule review, and physical-device validation remain unresolved.
+
+### Android Virtualization Framework (AVF)
+
+- Android's official framework virtualization APIs are available from API 34 (Android 14), are marked `@SystemApi`, and require the restricted `MANAGE_VIRTUAL_MACHINE` permission.
+- This product targets Android 13 / API 33 on a Samsung Galaxy A03. AVF is therefore not a viable ordinary third-party-app solution for the required target.
+- Decision: do not use AVF as the Android 13 cloning backend.
+
+### Result
+
+No reviewed candidate currently clears all of the following gates for this release: compatible license and complete source/dependency provenance, Android 13 compatibility, acceptable security/permission scope, stable guest APK install/launch, per-instance data isolation, lifecycle handling, and target-device validation.
+
+Keep `NotConfiguredVirtualSpaceBackend` fail-closed. Do not claim APK staging or host-side profile folders are virtual cloning. Continue candidate evaluation and implementation of independently testable host-side features, but do not merge an unqualified engine or ship an intermediate APK.
