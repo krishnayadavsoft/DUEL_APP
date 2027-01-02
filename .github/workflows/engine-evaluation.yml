@@ -22,8 +22,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
       - name: Install upstream NDK
         run: sdkmanager "ndk;29.0.13846066"
       - name: Build BlackBox core AAR
