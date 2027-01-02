@@ -25,6 +25,32 @@ jobs:
           path: engine-source
           persist-credentials: false
 
+      - name: Harden exported command receiver in evaluation checkout
+        working-directory: engine-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANIFEST="app/src/main/AndroidManifest.xml"
+          grep -q 'android:name=".dev.CmdReceiver"' "$MANIFEST"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("app/src/main/AndroidManifest.xml")
+          text = path.read_text()
+          old = '''<receiver
+                    android:name=".dev.CmdReceiver"
+                    android:enabled="true"
+                    android:exported="true">'''
+          new = '''<receiver
+                    android:name=".dev.CmdReceiver"
+                    android:enabled="true"
+                    android:exported="false">'''
+          if old not in text:
+              raise SystemExit("Expected CmdReceiver manifest block not found; refusing unsafe build")
+          path.write_text(text.replace(old, new, 1))
+          PY
+          grep -A4 -B1 'android:name=".dev.CmdReceiver"' "$MANIFEST" | grep -q 'android:exported="false"'
+          echo "CmdReceiver is non-exported in the isolated evaluation build."
+          
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
