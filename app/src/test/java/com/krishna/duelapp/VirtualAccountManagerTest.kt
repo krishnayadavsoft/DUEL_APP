@@ -64,15 +64,12 @@ class VirtualAccountManagerTest {
     }
 
     @Test
-    fun refusesMoreThanFiveProfiles() {
+    fun supportsMoreThanFiveConfigurableProfiles() {
         manager.ensureDefault()
-        repeat(4) { manager.create("Profile ${it + 2}") }
-        try {
-            manager.create("Sixth")
-            fail("Expected the sixth profile to be rejected")
-        } catch (expected: IllegalArgumentException) {
-            assertTrue(expected.message!!.contains("Maximum 5"))
-        }
+        val created = (2..16).map { manager.create("Profile $it") }
+        assertEquals(16, manager.list().size)
+        assertEquals(15, created.map { it.id }.distinct().size)
+        assertTrue(created.all { it.dataDirectory.isDirectory })
     }
 
     @Test
