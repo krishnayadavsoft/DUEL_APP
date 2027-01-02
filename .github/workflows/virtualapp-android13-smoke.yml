@@ -162,38 +162,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            test -n "$ENGINE_APK"
-            test -f "$ENGINE_APK"
-            adb wait-for-device
-            adb shell getprop sys.boot_completed | grep -q '^1$'
-            adb install -r "$ENGINE_APK"
-            adb shell pm path io.va.exposed64
-            adb shell cmd package resolve-activity --brief io.va.exposed64 > engine-launcher-resolution.txt 2>&1 || true
-            LAUNCHER="$(tr -d '\\r' < engine-launcher-resolution.txt | grep -E '^[[:alnum:]_.]+/[[:alnum:]_.$]+' | tail -n 1 || true)"
-            if [ -z "$LAUNCHER" ]; then
-              echo "No launchable activity resolved for io.va.exposed64"
-              cat engine-launcher-resolution.txt
-              exit 1
-            fi
-            echo "Launching explicit component: $LAUNCHER"
-            adb shell am force-stop io.va.exposed64 || true
-            adb shell am start -W -n "$LAUNCHER" > engine-monkey-output.txt 2>&1 || true
-            for attempt in $(seq 1 30); do
-              adb shell pidof io.va.exposed64 > engine-process-pid.txt 2>&1 || true
-              if [ -s engine-process-pid.txt ]; then break; fi
-              sleep 2
-            done
-            adb shell dumpsys package io.va.exposed64 > engine-package-dump.txt 2>&1 || true
-            adb shell dumpsys activity activities > engine-activity-dump.txt 2>&1 || true
-            adb logcat -d -t 12000 > engine-smoke-logcat.txt
-            echo "=== Launcher resolution ==="
-            cat engine-launcher-resolution.txt
-            echo "=== Explicit launch output ==="
-            cat engine-monkey-output.txt
-            echo "=== Process PID ==="
-            cat engine-process-pid.txt
-            echo "=== Crash markers ==="
-            python3 -c 'from pathlib import Path; log=Path("engine-smoke-logcat.txt").read_text(errors="replace"); pid=Path("engine-process-pid.txt").read_text(errors="replace").strip(); crashed=("FATAL EXCEPTION" in log or "Process: io.va.exposed64" in log); print("Crash marker detected." if crashed else "No fatal crash marker detected."); print("Live process PID: "+pid if pid else "No live process PID found."); raise SystemExit(1 if crashed or not pid else 0)'
+            python3 .github/scripts/virtualapp_api33_smoke.py "$ENGINE_APK"
 
       - name: Upload smoke-test logs only
         if: always()
