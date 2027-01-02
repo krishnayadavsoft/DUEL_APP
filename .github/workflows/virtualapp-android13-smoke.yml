@@ -92,6 +92,59 @@ jobs:
           echo "ENGINE_APK=$APK_PATH" >> "$GITHUB_ENV"
           echo "Using engine APK: $APK_PATH"
 
+      - name: Audit packaged manifest and permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          APKANALYZER="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/cmdline-tools" -type f -name apkanalyzer | head -n 1)"
+          test -x "$AAPT"
+          test -x "$APKANALYZER"
+          "$AAPT" dump permissions "$ENGINE_APK" > engine-permissions.txt
+          "$APKANALYZER" manifest print "$ENGINE_APK" > engine-merged-manifest.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          ns = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse("engine-merged-manifest.xml").getroot()
+          permissions = sorted({
+              node.attrib.get(ns + "name", "")
+              for node in root.findall("uses-permission")
+              if node.attrib.get(ns + "name")
+          })
+          print("=== Packaged permission inventory ===")
+          for permission in permissions:
+              print(permission)
+          sensitive = [p for p in permissions if any(token in p for token in (
+              "READ_SMS", "RECEIVE_SMS", "READ_CALL_LOG", "WRITE_CALL_LOG",
+              "MANAGE_EXTERNAL_STORAGE", "QUERY_ALL_PACKAGES", "SYSTEM_ALERT_WINDOW",
+              "READ_CONTACTS", "ACCESS_FINE_LOCATION", "RECORD_AUDIO", "CAMERA",
+              "REQUEST_INSTALL_PACKAGES", "DELETE_PACKAGES", "CLEAR_APP_USER_DATA"
+          ))]
+          print("=== Sensitive / broad permissions requiring justification ===")
+          for permission in sensitive:
+              print(permission)
+          print("=== Exported application components ===")
+          exported = []
+          for kind in ("activity", "activity-alias", "service", "receiver", "provider"):
+              for node in root.findall(".//" + kind):
+                  name = node.attrib.get(ns + "name", "<unnamed>")
+                  value = node.attrib.get(ns + "exported", "implicit")
+                  if value == "true":
+                      exported.append((kind, name))
+                      print(f"{kind}: {name}")
+          receiver = [
+              node for node in root.findall(".//receiver")
+              if node.attrib.get(ns + "name", "").endswith(".dev.CmdReceiver")
+          ]
+          if any(node.attrib.get(ns + "exported") == "true" for node in receiver):
+              raise SystemExit("SECURITY GATE FAILED: CmdReceiver is exported in the packaged APK")
+          if not receiver:
+              print("CmdReceiver is absent from packaged manifest.")
+          print(f"Summary: {len(permissions)} permissions; {len(sensitive)} sensitive/broad; {len(exported)} explicitly exported components.")
+          PY
+
       - name: Boot Android 13 emulator and smoke test
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -127,6 +180,6 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: virtualapp-api33-smoke-logs
-          path: engine-smoke-logcat.txt
+          path: |\n            engine-smoke-logcat.txt\n            engine-permissions.txt\n            engine-merged-manifest.xml
           if-no-files-found: warn
           retention-days: 14
