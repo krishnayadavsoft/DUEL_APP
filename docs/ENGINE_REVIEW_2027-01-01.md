@@ -147,3 +147,26 @@ The smoke-test script now uses single-command checks compatible with the action 
 ### What this proves — and what it does not
 
 This is an isolated engine startup smoke test on a generic API 33 x86_64 emulator. It does **not** prove the engine is integrated into KRISHNA Dual Space, that guest APK installation or execution works, that per-instance app data is isolated, or that the app is compatible with the physical Samsung Galaxy A03. It also does not clear the engine for distribution: 199 permissions and 9 exported components remain a substantial review surface, and 16 broad/sensitive permissions still require justification/minimization. Component-level licensing/native provenance and physical-device security/stability testing remain release blockers. Keep the production backend disabled.
+
+
+## Dependency provenance checkpoint — 2027-01-02
+
+A recursive tree audit of pinned upstream commit `b3c634ad7941765df3da84a207aca94b7861afae` returned 1,314 paths. The only root-level license file found was `LICENSE` (Apache-2.0); no additional `LICENSE`, `NOTICE`, or `COPYING` files were present in the scanned tree. This is not sufficient to conclude that all vendored code is Apache-2.0.
+
+The engine build declares or vendors the following additional components that require independent provenance and licence verification before redistribution:
+
+- Maven dependencies: `me.weishu.exposed:exposed-core:0.8.1`, `me.weishu:free_reflection:3.0.1`, `me.weishu:epic:0.11.1`, `me.weishu.exposed:exposed-xposedapi:0.4.6`, `org.lsposed.hiddenapibypass:hiddenapibypass:6.1`.
+- App dependencies: Android Support 28.0.0, Glide 4.8.0, OkHttp 3.12.13, JDeferred 1.2.4, Once 1.0.3, SwitchButton 1.4.6, plus local JARs.
+- Native / vendored code includes And64InlineHook, Substrate hook code, fbjni, and JNI / IO redirection components. Their exact source revisions and notices must be traced; the root Apache license is not a substitute for that inventory.
+
+The source also builds as a standalone host app with its own application ID, launcher activities, exported share/install components, and native runtime. It is not a drop-in Android library. Embedding the whole app module into KRISHNA would risk duplicate application components and carrying its broad manifest surface. A proper integration requires extracting/isolating the engine core as a library, adapting its process/bootstrap and package-manager hooks to the host app, removing nonessential app UI/components, minimizing merged permissions, and proving guest install/launch/data isolation. This work has not been done.
+
+### Latest host CI
+
+- Host compile/test workflow run #144 (run ID `53260264908`) on commit `399f0ea0bc7a64756cc312b319750bb00643f699` completed successfully, including `gradle --no-daemon test assembleDebug` and the non-empty APK check.
+- The workflow intentionally did not upload or publish this intermediate host APK.
+- This is host build validation only; it does not change the virtualization backend status.
+
+### Integration decision
+
+Do not copy the upstream app module or enable `VirtualSpaceBackend` yet. The current pinned engine is an evaluation candidate, not a production-ready embeddable library. Continue with a separate engine-core extraction spike only after dependency provenance is resolved; if the core cannot be isolated without retaining unsafe permissions/components or breaking Android 13 runtime behavior, reject this candidate rather than ship a misleading or unsafe cloner.
